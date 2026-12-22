@@ -2238,6 +2238,7 @@ function mainLoop(now = performance.now()) {
     }
   }
   if (!touchDustEnabled) updateHud(scrollVelocity);
+  else if (mouseDustEnabled) stepMouseDust(dt);
   requestAnimationFrame(mainLoop);
 }
 
@@ -2248,8 +2249,10 @@ const touchDust = document.getElementById('touch-dust');
 const touchTrack = document.getElementById('touch-dust-track');
 const coarseDustInput = window.matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 let touchDustEnabled = !!(touchDust && touchTrack);
+// Discrete mouse-wheel steps need their own continuously eased travel. Keep the approved touch path unchanged.
+const mouseDustEnabled = touchDustEnabled && !coarseDustInput;
 const nativeDustTimeline = touchDustEnabled && !!(window.CSS && CSS.supports('animation-timeline', 'scroll(root block)'));
-let touchDustNative = nativeDustTimeline;
+let touchDustNative = nativeDustTimeline && !mouseDustEnabled;
 let touchScrollSignals = 0, touchGestureSignals = 0;
 function updateDustCycles() {
   if (!touchDustNative) return;
@@ -2260,6 +2263,37 @@ function updateDustCycles() {
 let dustMotion = null, dustTimer = null, dustPauseTimer = null;
 let glideTimer = null, glideAnimation = null, dustArtwork = null;
 let glideOffset = 0, lastGlideSpeed = 0;
+let mouseTarget = 0, mouseSoftTarget = 0, mousePosition = 0, mouseDirection = 0;
+function queueMouseDust(dy) {
+  const direction = Math.sign(dy);
+  // Reverse naturally instead of finishing a backlog of old wheel ticks.
+  if (mouseDirection && direction !== mouseDirection) {
+    mouseTarget = mouseSoftTarget = mousePosition;
+  }
+  mouseDirection = direction;
+  const remaining = mouseTarget - mousePosition - dy * 1.3;
+  mouseTarget = mousePosition + Math.max(-420, Math.min(420, remaining));
+}
+function stepMouseDust(dt) {
+  if (!mouseDustEnabled || !touchDustEnabled || motionPreference.matches || document.hidden) return;
+  if (Math.abs(mouseTarget - mousePosition) < 0.05 && Math.abs(mouseTarget - mouseSoftTarget) < 0.05) return;
+  // Two time-constant stages soften both the start of a mouse notch and the
+  // long tail. The elapsed-time form behaves the same at 60 and 120 Hz.
+  mouseSoftTarget += (mouseTarget - mouseSoftTarget) * (1 - Math.exp(-dt / 48));
+  const old = mousePosition;
+  mousePosition += (mouseSoftTarget - mousePosition) * (1 - Math.exp(-dt / 225));
+  touchTrack.style.transform = 'translate3d(0,' + wrapGlide(mousePosition) + 'px,0)';
+  updateHud(-(mousePosition - old) * (1000 / 60) / dt);
+  // Normalize the internal coordinates without changing the rendered tile.
+  if (Math.abs(mousePosition) > 4096) {
+    const offset = Math.trunc(mousePosition / 512) * 512;
+    mousePosition -= offset; mouseTarget -= offset; mouseSoftTarget -= offset;
+  }
+}
+function resetMouseDust() {
+  mouseTarget = mouseSoftTarget = mousePosition;
+  mouseDirection = 0;
+}
 let gestureY = null, gestureX = null, gestureTime = 0;
 let eventScrollY = readScrollY(), eventScrollTime = performance.now();
 
@@ -2305,7 +2339,7 @@ function startGlide() {
 function stopTouchDust(immediate = false) {
   clearTimeout(dustTimer);
   clearTimeout(dustPauseTimer);
-  if (immediate) { clearTimeout(glideTimer); freezeGlide(); }
+  if (immediate) { clearTimeout(glideTimer); freezeGlide(); if (mouseDustEnabled) resetMouseDust(); }
   if (!touchDustEnabled) return;
   touchDust.style.transitionDuration = immediate ? '0ms' : '650ms';
   touchDust.style.opacity = '0';
@@ -2335,7 +2369,7 @@ function moveTouchDust(speed) {
   }
   updateHud(speed);
   // Keep moving through sparse native scroll events; fade once movement stops.
-  glideTimer = setTimeout(startGlide, 90);
+  if (!mouseDustEnabled) glideTimer = setTimeout(startGlide, 90);
   dustTimer = setTimeout(() => stopTouchDust(), 750);
 }
 
@@ -2359,7 +2393,9 @@ if (touchDustEnabled) {
   // Inline SVG avoids any reliance on data-URL image loading.
   touchTrack.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="dust-repeat-tile" width="'+tileWidth+'" height="512" patternUnits="userSpaceOnUse">'+dots+'</pattern></defs><rect width="100%" height="100%" fill="url(#dust-repeat-tile)"/></svg>';
   dustArtwork = touchTrack.querySelector('svg');
-  if (touchDustNative) {
+  if (mouseDustEnabled) {
+    touchTrack.style.transform = 'translate3d(0,0,0)';
+  } else if (touchDustNative) {
     touchTrack.classList.add('native-scroll');
     updateDustCycles();
     window.addEventListener('resize', updateDustCycles, {passive:true});
@@ -2385,6 +2421,7 @@ if (touchDustEnabled) {
     if (Math.abs(dy) < 0.5) return;
     eventScrollY = y; eventScrollTime = now;
     touchScrollSignals++;
+    if (mouseDustEnabled && !motionPreference.matches && !document.hidden) queueMouseDust(dy);
     moveTouchDust(dy * 1.3 * (1000/60) / elapsed);
   }
   window.addEventListener('scroll', onTouchScroll, {passive:true});
