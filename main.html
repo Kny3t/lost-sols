@@ -11,29 +11,30 @@
 <script>
 // Force fonts to load before page renders
 document.fonts.ready.then(function() {
-  document.body.classList.add('fonts-loaded');
+  if (document.body) document.body.classList.add('fonts-loaded');
+  else document.addEventListener('DOMContentLoaded', () => document.body.classList.add('fonts-loaded'), { once: true });
 });
 
 // FontFace API fallback - explicitly load Cinzel Decorative
-if (‘FontFace’ in window) {
-const cinzelDec = new FontFace(‘Cinzel Decorative’,
-‘url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaHSScvJGqLYhG8nNt8KPaJvgP65gPBSg.woff2) format(“woff2”)’,
-{ weight: ‘400’ }
+if ('FontFace' in window) {
+const cinzelDec = new FontFace('Cinzel Decorative',
+'url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaHSScvJGqLYhG8nNt8KPaJvgP65gPBSg.woff2) format("woff2")',
+{ weight: '400' }
 );
-const cinzelDecBold = new FontFace(‘Cinzel Decorative’,
-‘url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaCSScvJGqLYhG8nNt8KPaJvgP-aSWqMvI.woff2) format(“woff2”)’,
-{ weight: ‘700’ }
+const cinzelDecBold = new FontFace('Cinzel Decorative',
+'url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaCSScvJGqLYhG8nNt8KPaJvgP-aSWqMvI.woff2) format("woff2")',
+{ weight: '700' }
 );
 Promise.all([cinzelDec.load(), cinzelDecBold.load()]).then(function(fonts) {
 fonts.forEach(f => document.fonts.add(f));
-document.body.classList.add(‘fonts-loaded’);
+if (document.body) document.body.classList.add('fonts-loaded');
 // Force repaint of title elements
-document.querySelectorAll(’.hero-title, .nav-title, .sec-title, .era-name, .footer-title, .updates-title’).forEach(el => {
-el.style.opacity = ‘0.99’;
-setTimeout(() => el.style.opacity = ‘1’, 50);
+document.querySelectorAll('.hero-title, .nav-title, .sec-title, .era-name, .footer-title, .updates-title').forEach(el => {
+el.style.opacity = '0.99';
+setTimeout(() => el.style.opacity = '1', 50);
 });
 }).catch(function(err) {
-console.log(‘Font load failed, using fallback:’, err);
+console.log('Font load failed, using fallback:', err);
 });
 }
 </script>
@@ -66,28 +67,42 @@ body {
 
 /* ── STARFIELD ── */
 /* ── STARFIELD CANVAS ── */
-#star-canvas {
-  position: fixed;
-  top: 0 !important; 
-  left: 0 !important;
-  width: 100vw !important; 
-  height: 100vh !important;
-  pointer-events: none;
-  z-index: 0;
-  display: block;
-  will-change: auto;
-  transform: translateZ(0);
-}
-
-/* ── SPACE DUST CANVAS ── */
-#dust-canvas {
+#star-canvas, #dust-canvas {
   position: fixed;
   top: 0; left: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100lvh;
   pointer-events: none;
-  z-index: 1;
   display: block;
+  transform: translateZ(0);
+}
+#star-canvas { z-index: 0; }
+#dust-canvas { z-index: 1; }
+/* Keep the dust on a composited layer during native touch scrolling.
+   The large viewport is stable as Safari's browser chrome opens/closes. */
+#touch-dust {
+  position: fixed; top: 0; left: 0; width: 100%;
+  height: 100vh; height: 100lvh;
+  overflow: hidden; pointer-events: none; z-index: 2;
+  opacity: 0; visibility: visible; display: none; transform: translate3d(0,0,0);
+  transition: opacity 550ms ease-out;
+}
+#touch-dust-track {
+  position: absolute; top: 0; left: 0; width: 100%;
+  height: calc(100% + 1024px);
+  will-change: transform;
+}
+#touch-dust-track svg {
+  position: absolute; top: -512px; left: 0; display: block;
+  width: 100%; height: calc(100% + 1024px);
+  will-change: transform;
+}
+@keyframes touch-dust-travel { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-512px,0); } }
+#touch-dust-track.native-scroll { animation: touch-dust-travel 1s linear both; animation-iteration-count: var(--dust-cycles, 24); animation-timeline: scroll(root block);
+}
+@media (prefers-reduced-motion: reduce) {
+  #touch-dust { display: none !important; }
 }
 
 /* ── VELOCITY HUD ── */
@@ -1503,6 +1518,7 @@ footer {
 
 <canvas id="dust-canvas"></canvas>
 
+
 <!-- VELOCITY HUD -->
 
 <div class="vel-hud">
@@ -2009,109 +2025,432 @@ footer {
   <span class="footer-copy">// A STORY STILL BEING WRITTEN · SAM-B IS STILL LOGGING</span>
 </footer>
 
+<div id="touch-dust" aria-hidden="true"><div id="touch-dust-track"></div></div>
+
 <script>
-// STARFIELD
-// ══════════════════════════════════════════
-// CANVAS STARFIELD
-// ══════════════════════════════════════════
+// STARFIELD — CSS-pixel geometry, bounded backing resolution and stable positions.
 const starCanvas = document.getElementById('star-canvas');
+const dustCanvas = document.getElementById('dust-canvas');
 const sctx = starCanvas.getContext('2d');
-
-function resizeStars() {
-  starCanvas.width  = window.innerWidth;
-  starCanvas.height = window.innerHeight;
-}
-resizeStars();
-window.addEventListener('resize', () => { resizeStars(); generateStars(); drawStars(); });
-
-// Generate star data
+const dctx = dustCanvas.getContext('2d');
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const STAR_COUNT = 380;
-let stars = [];
+const DUST_COUNT = 220;
+const DUST_COLORS = [
+  [255,255,255],[255,255,255],[255,255,255],[255,255,255],
+  [220,255,250],[220,255,250],[0,255,204],[180,240,235],
+];
+const stars = Array.from({ length: STAR_COUNT }, () => {
+  const isTwinkler = Math.random() < 0.3;
+  return {
+    x: Math.random(), y: Math.random(), sizeSeed: Math.random(),
+    baseA: Math.random() * 0.4 + 0.6,
+    phase: Math.random() * Math.PI * 2,
+    speed: isTwinkler ? Math.random() * 1.8 + 0.8 : Math.random() * 0.3 + 0.1,
+    twinkleAmp: isTwinkler ? Math.random() * 0.45 + 0.35 : Math.random() * 0.08 + 0.02,
+    sizeAmp: isTwinkler ? Math.random() * 0.5 + 0.3 : 0.05,
+    r: 255, g: Math.random() > 0.85 ? 240 : 255,
+    b: Math.random() > 0.9 ? 200 : 255,
+  };
+});
 
-function generateStars() {
-  stars = [];
-  const maxSz = isMobile ? 1.8 : 3.5;
-  const minSz = isMobile ? 0.4 : 0.6;
-  for (let i = 0; i < STAR_COUNT; i++) {
-    const sz = Math.random() * maxSz + minSz;
-    // Roughly 30% of stars are dramatic twinklers, rest are steady
-    const isTwinkler = Math.random() < 0.3;
-    stars.push({
-      x:      Math.random() * starCanvas.width,
-      y:      Math.random() * starCanvas.height,
-      sz,
-      baseA:  Math.random() * 0.4 + 0.6,
-      phase:  Math.random() * Math.PI * 2,
-      speed:  isTwinkler ? Math.random() * 1.8 + 0.8 : Math.random() * 0.3 + 0.1,
-      twinkleAmp: isTwinkler ? Math.random() * 0.45 + 0.35 : Math.random() * 0.08 + 0.02,
-      sizeAmp: isTwinkler ? Math.random() * 0.5 + 0.3 : 0.05,
-      r: 255,
-      g: Math.random() > 0.85 ? 240 : 255,
-      b: Math.random() > 0.9  ? 200 : 255,
-    });
-  }
+let fieldWidth = 1, fieldHeight = 1, backingScale = 1;
+let resizePending = true, lastFrame = null, lastStarDraw = -Infinity;
+let lastScrollY = null, scrollVelocity = 0;
+let dustWasVisible = false;
+let lastDustScrollAt = -Infinity, canvasDustSpeed = 0;
+const velBar = document.getElementById('vel-bar');
+const velDirection = document.getElementById('vel-dir');
+
+function readScrollY() {
+  const root = document.scrollingElement || document.documentElement;
+  const raw = window.scrollY ?? root.scrollTop;
+  // Ignore rubber-band overscroll on touch browsers.
+  return Math.max(0, Math.min(raw, Math.max(0, root.scrollHeight - root.clientHeight)));
 }
 
-const isMobile = window.innerWidth < 768;
+function sizeCanvas(canvas, ctx, width, height, scale) {
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
+}
 
-generateStars();
-
-function drawStars() {
-  sctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-  const t = performance.now() / 1000;
-
-  stars.forEach(star => {
-    const twinkle = Math.sin(t * star.speed + star.phase);
-    const alpha   = Math.max(0.05, Math.min(1, star.baseA + twinkle * star.twinkleAmp));
-    const size    = Math.max(0.3, star.sz + twinkle * star.sizeAmp);
-
-    sctx.save();
-    sctx.globalAlpha = alpha;
-
-    if (!isMobile && size > 1.5) {
-      sctx.shadowColor = `rgba(${star.r},${star.g},${star.b},0.8)`;
-      sctx.shadowBlur  = size * 4;
-    }
-
-    sctx.beginPath();
-    sctx.arc(star.x, star.y, size * 0.7, 0, Math.PI * 2);
-    sctx.fillStyle = `rgb(${star.r},${star.g},${star.b})`;
-    sctx.fill();
-
-    sctx.restore();
+function resizeField() {
+  const bounds = starCanvas.getBoundingClientRect();
+  const width = Math.max(1, bounds.width), height = Math.max(1, bounds.height);
+  const oldWidth = fieldWidth, oldHeight = fieldHeight;
+  if (width === oldWidth && height === oldHeight) { resizePending = false; return; }
+  fieldWidth = width;
+  fieldHeight = height;
+  // Sharp on Retina/HiDPI with a cap to avoid excessively large mobile buffers.
+  backingScale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5000000 / (width * height)));
+  sizeCanvas(starCanvas, sctx, width, height, backingScale);
+  sizeCanvas(dustCanvas, dctx, width, height, backingScale);
+  flecks.forEach(f => {
+    f.x *= width / oldWidth;
+    f.y *= height / oldHeight;
   });
+  if (Math.abs(width - oldWidth) > 32) {
+    lastScrollY = readScrollY();
+    scrollVelocity = 0;
+  }
+  lastStarDraw = -Infinity;
+  resizePending = false;
 }
 
-function dustLoop() {
-  dctx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+function drawStars(now) {
+  sctx.clearRect(0, 0, fieldWidth, fieldHeight);
+  const mobile = fieldWidth < 768;
+  const t = now / 1000;
+  stars.forEach(star => {
+    const wave = motionPreference.matches ? 0 : Math.sin(t * star.speed + star.phase);
+    const alpha = Math.max(0.05, Math.min(1, star.baseA + wave * star.twinkleAmp));
+    const size = Math.max(0.3, star.sizeSeed * (mobile ? 1.8 : 3.5) + (mobile ? 0.4 : 0.6) + wave * star.sizeAmp);
+    sctx.globalAlpha = alpha;
+    sctx.shadowColor = !mobile && size > 1.5 ? `rgba(${star.r},${star.g},${star.b},0.8)` : 'transparent';
+    sctx.shadowBlur = !mobile && size > 1.5 ? size * 4 * backingScale : 0;
+    sctx.fillStyle = `rgb(${star.r},${star.g},${star.b})`;
+    sctx.beginPath();
+    sctx.arc(star.x * fieldWidth, star.y * fieldHeight, size * 0.7, 0, Math.PI * 2);
+    sctx.fill();
+  });
+  sctx.globalAlpha = 1;
+  sctx.shadowBlur = 0;
+  sctx.shadowColor = 'transparent';
+}
 
-  decayTick++;
-  if (decayTick > 2) {
-    scrollVel *= 0.86;
-    if (scrollVel < 0.04) {
-      scrollVel = 0;
-      const dirEl = document.getElementById('vel-dir');
-      if (dirEl) {
-        dirEl.textContent = '— idle';
-        dirEl.style.color = '#00a080';
-      }
-      const velBar = document.getElementById('vel-bar');
-      if (velBar) velBar.style.width = '0%';
+class Fleck {
+  constructor() {
+    this.x = Math.random() * fieldWidth;
+    this.y = Math.random() * fieldHeight;
+    this.sz = Math.random() * 1.4 + 0.5;
+    this.col = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
+    this.spd = Math.random() * 0.5 + 0.5;
+    this.a = 0;
+    this.maxA = Math.random() * 0.5 + 0.25;
+    this.drift = (Math.random() - 0.5) * 0.05;
+  }
+  update(signedSpeed, dt) {
+    const step = dt / (1000 / 60);
+    const speed = Math.abs(signedSpeed);
+    this.y -= signedSpeed * this.spd * step;
+    this.x += this.drift * speed * step;
+    // Wrap rather than respawn with a fresh color or position mid-flight.
+    const pad = 10;
+    const spanY = fieldHeight + pad * 2, spanX = fieldWidth + pad * 2;
+    this.y = ((this.y + pad) % spanY + spanY) % spanY - pad;
+    this.x = ((this.x + pad) % spanX + spanX) % spanX - pad;
+    const holding = performance.now() - lastDustScrollAt < 750;
+    const want = holding ? Math.min(1, Math.max(speed, Math.abs(canvasDustSpeed)) / 0.8) * this.maxA : 0;
+    this.a += (want - this.a) * (1 - Math.exp(-dt / (holding ? 150 : 320)));
+  }
+  draw(signedSpeed) {
+    if (this.a < 0.01) return;
+    const [r,g,b] = this.col;
+    const speed = Math.abs(signedSpeed);
+    const streak = Math.max(0, Math.min(1, (speed - 8) / 5));
+    const color = `rgb(${r},${g},${b})`;
+    if (streak < 1) {
+      dctx.globalAlpha = this.a * (1 - streak);
+      dctx.fillStyle = color;
+      dctx.beginPath();
+      dctx.arc(this.x, this.y, this.sz * 0.6, 0, Math.PI * 2);
+      dctx.fill();
+    }
+    if (streak > 0) {
+      const length = Math.min(speed * this.spd * 0.35, 7);
+      dctx.globalAlpha = this.a * streak;
+      dctx.strokeStyle = color;
+      dctx.lineWidth = this.sz * 0.55;
+      dctx.beginPath();
+      dctx.moveTo(this.x, this.y);
+      dctx.lineTo(this.x, this.y + length * Math.sign(signedSpeed));
+      dctx.stroke();
     }
   }
+}
+const flecks = Array.from({ length: DUST_COUNT }, () => new Fleck());
 
-  // Skip dust on mobile when velocity is very low — saves GPU
-  if (!isMobile || scrollVel > 0.5) {
-    flecks.forEach(f => { f.update(); f.draw(); });
+function updateHud(speed) {
+  if (velBar) velBar.style.width = Math.min(Math.abs(speed) / 28 * 100, 100) + '%';
+  if (!velDirection) return;
+  const label = speed > 0.08 ? '↓ descending' : speed < -0.08 ? '↑ ascending' : '— idle';
+  if (velDirection.textContent !== label) {
+    velDirection.textContent = label;
+    velDirection.style.color = speed > 0.08 ? '#ff4444' : speed < -0.08 ? '#ffd060' : '#00a080';
   }
 }
 
-// ── SINGLE UNIFIED ANIMATION LOOP ──
-// Called after all dependencies initialized at bottom of script
-function mainLoop() {
-  drawStars();
-  dustLoop();
+function resetMotion() {
+  if (touchDustEnabled) stopTouchDust(true);
+  lastFrame = null;
+  lastScrollY = null;
+  scrollVelocity = 0;
+  lastDustScrollAt = -Infinity;
+  canvasDustSpeed = 0;
+  lastStarDraw = -Infinity;
+  flecks.forEach(f => { f.a = 0; });
+  resizePending = true;
+}
+window.addEventListener('resize', () => { resizePending = true; }, { passive: true });
+document.addEventListener('visibilitychange', resetMotion);
+window.addEventListener('pageshow', resetMotion);
+
+function mainLoop(now = performance.now()) {
+  if (resizePending) resizeField();
+  const elapsed = lastFrame === null ? 1000 / 60 : now - lastFrame;
+  const y = readScrollY();
+  const dt = Math.max(1, Math.min(50, elapsed));
+  const reset = lastScrollY === null || document.hidden;
+  const delta = reset ? 0 : y - lastScrollY;
+  lastScrollY = y;
+  lastFrame = now;
+  // Integrate actual scroll displacement in CSS pixels, independent of event
+  // batching and display refresh rate. Smooth velocity, including reversals.
+  const target = Math.max(-64, Math.min(64, delta * 1.3 * (1000 / 60) / Math.max(1, Math.min(250, elapsed))));
+  const tau = Math.abs(target) > Math.abs(scrollVelocity) ? 38 : 105;
+  scrollVelocity = reset || motionPreference.matches ? 0 :
+    scrollVelocity + (target - scrollVelocity) * (1 - Math.exp(-dt / tau));
+  if (Math.abs(scrollVelocity) < 0.04) scrollVelocity = 0;
+  if (!touchDustEnabled && Math.abs(delta) > 0.1 && !motionPreference.matches) { lastDustScrollAt = now; canvasDustSpeed = scrollVelocity; }
+  // Twinkle on a modest cadence; the moving dust follows every animation frame.
+  if (now - lastStarDraw >= 1000 / 30 - 1 || lastStarDraw === -Infinity) {
+    drawStars(now);
+    lastStarDraw = now;
+  }
+  if (touchDustEnabled || motionPreference.matches || document.hidden) {
+    if (dustWasVisible) dctx.clearRect(0, 0, fieldWidth, fieldHeight);
+    flecks.forEach(f => { f.a = 0; });
+    dustWasVisible = false;
+  } else {
+    const moving = scrollVelocity !== 0;
+    if (moving || dustWasVisible) {
+      dctx.clearRect(0, 0, fieldWidth, fieldHeight);
+      dustWasVisible = false;
+      flecks.forEach(f => {
+        f.update(scrollVelocity, dt);
+        f.draw(scrollVelocity);
+        if (f.a >= 0.01) dustWasVisible = true;
+      });
+      dctx.globalAlpha = 1;
+    }
+  }
+  if (!touchDustEnabled) updateHud(scrollVelocity);
+  else if (mouseDustEnabled) stepMouseDust(dt);
   requestAnimationFrame(mainLoop);
+}
+
+
+// Use the same composited dust layer across mobile and desktop. Native scroll
+// timelines synchronize the texture with scrolling; older browsers use WAAPI.
+const touchDust = document.getElementById('touch-dust');
+const touchTrack = document.getElementById('touch-dust-track');
+const coarseDustInput = window.matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+let touchDustEnabled = !!(touchDust && touchTrack);
+// Discrete mouse-wheel steps need their own continuously eased travel. Keep the approved touch path unchanged.
+const mouseDustEnabled = touchDustEnabled && !coarseDustInput;
+const nativeDustTimeline = touchDustEnabled && !!(window.CSS && CSS.supports('animation-timeline', 'scroll(root block)'));
+let touchDustNative = nativeDustTimeline && !mouseDustEnabled;
+let touchScrollSignals = 0, touchGestureSignals = 0;
+function updateDustCycles() {
+  if (!touchDustNative) return;
+  const root = document.scrollingElement || document.documentElement;
+  // Exactly 1.3 CSS pixels of travel per CSS pixel scrolled. Tile seams repeat.
+  touchTrack.style.setProperty('--dust-cycles', String(Math.max(1, 1.3 * (root.scrollHeight - root.clientHeight) / 512)));
+}
+let dustMotion = null, dustTimer = null, dustPauseTimer = null;
+let glideTimer = null, glideAnimation = null, dustArtwork = null;
+let glideOffset = 0, lastGlideSpeed = 0;
+let mouseTarget = 0, mouseSoftTarget = 0, mousePosition = 0, mouseDirection = 0;
+function queueMouseDust(dy) {
+  const direction = Math.sign(dy);
+  // Reverse naturally instead of finishing a backlog of old wheel ticks.
+  if (mouseDirection && direction !== mouseDirection) {
+    mouseTarget = mouseSoftTarget = mousePosition;
+  }
+  mouseDirection = direction;
+  const remaining = mouseTarget - mousePosition - dy * 1.3;
+  mouseTarget = mousePosition + Math.max(-420, Math.min(420, remaining));
+}
+function stepMouseDust(dt) {
+  if (!mouseDustEnabled || !touchDustEnabled || motionPreference.matches || document.hidden) return;
+  if (Math.abs(mouseTarget - mousePosition) < 0.05 && Math.abs(mouseTarget - mouseSoftTarget) < 0.05) return;
+  // Two time-constant stages soften both the start of a mouse notch and the
+  // long tail. The elapsed-time form behaves the same at 60 and 120 Hz.
+  mouseSoftTarget += (mouseTarget - mouseSoftTarget) * (1 - Math.exp(-dt / 48));
+  const old = mousePosition;
+  mousePosition += (mouseSoftTarget - mousePosition) * (1 - Math.exp(-dt / 225));
+  touchTrack.style.transform = 'translate3d(0,' + wrapGlide(mousePosition) + 'px,0)';
+  updateHud(-(mousePosition - old) * (1000 / 60) / dt);
+  // Normalize the internal coordinates without changing the rendered tile.
+  if (Math.abs(mousePosition) > 4096) {
+    const offset = Math.trunc(mousePosition / 512) * 512;
+    mousePosition -= offset; mouseTarget -= offset; mouseSoftTarget -= offset;
+  }
+}
+function resetMouseDust() {
+  mouseTarget = mouseSoftTarget = mousePosition;
+  mouseDirection = 0;
+}
+let gestureY = null, gestureX = null, gestureTime = 0;
+let eventScrollY = readScrollY(), eventScrollTime = performance.now();
+
+function wrapGlide(offset) {
+  return ((offset + 512) % 512 + 512) % 512 - 512;
+}
+
+function freezeGlide() {
+  if (!dustArtwork || !glideAnimation) return;
+  let current = glideOffset;
+  try {
+    const value = getComputedStyle(dustArtwork).transform;
+    if (value !== 'none') current = new DOMMatrixReadOnly(value).m42;
+  } catch (_) { /* retain last valid position */ }
+  glideAnimation.cancel();
+  glideAnimation = null;
+  glideOffset = wrapGlide(current);
+  dustArtwork.style.transform = 'translate3d(0,' + glideOffset + 'px,0)';
+}
+
+function startGlide() {
+  if (!touchDustEnabled || motionPreference.matches || document.hidden || !dustArtwork || !dustArtwork.animate) return;
+  freezeGlide();
+  if (dustMotion) dustMotion.pause();
+  // The scroll timeline stops immediately; this independent layer coasts on.
+  const velocity = lastGlideSpeed;
+  const distance = -Math.sign(velocity) * Math.min(165, Math.max(5, Math.abs(velocity) * 11));
+  const from = glideOffset, to = from + distance;
+  glideAnimation = dustArtwork.animate([
+    {transform:'translate3d(0,'+from+'px,0)'},
+    {transform:'translate3d(0,'+to+'px,0)'}
+  ], {duration: 1050, easing: 'cubic-bezier(0.16,0.78,0.25,1)', fill:'forwards'});
+  const running = glideAnimation;
+  running.onfinish = () => {
+    if (glideAnimation !== running) return;
+    glideOffset = wrapGlide(to);
+    dustArtwork.style.transform = 'translate3d(0,'+glideOffset+'px,0)';
+    running.cancel();
+    glideAnimation = null;
+  };
+}
+
+function stopTouchDust(immediate = false) {
+  clearTimeout(dustTimer);
+  clearTimeout(dustPauseTimer);
+  if (immediate) { clearTimeout(glideTimer); freezeGlide(); if (mouseDustEnabled) resetMouseDust(); }
+  if (!touchDustEnabled) return;
+  touchDust.style.transitionDuration = immediate ? '0ms' : '650ms';
+  touchDust.style.opacity = '0';
+  updateHud(0);
+  if (dustMotion) {
+    if (immediate) dustMotion.pause();
+    else dustPauseTimer = setTimeout(() => dustMotion.pause(), 670);
+  }
+}
+
+function moveTouchDust(speed) {
+  if (!touchDustEnabled || motionPreference.matches || document.hidden || Math.abs(speed) < 0.05) return;
+  clearTimeout(dustTimer);
+  clearTimeout(dustPauseTimer);
+  clearTimeout(glideTimer);
+  freezeGlide();
+  lastGlideSpeed = speed;
+  const magnitude = Math.abs(speed);
+  // Readable on a compact Retina screen, even when swiping slowly.
+  touchDust.style.transitionDuration = '120ms';
+  touchDust.style.opacity = String(Math.min(0.78, 0.36 + magnitude * 0.035));
+  const rate = Math.sign(speed) * Math.min(3.4, Math.max(0.35, magnitude / 5));
+  if (dustMotion) {
+    if (dustMotion.updatePlaybackRate) dustMotion.updatePlaybackRate(rate);
+    else dustMotion.playbackRate = rate;
+    if (dustMotion.playState !== 'running') dustMotion.play();
+  }
+  updateHud(speed);
+  // Keep moving through sparse native scroll events; fade once movement stops.
+  if (!mouseDustEnabled) glideTimer = setTimeout(startGlide, 90);
+  dustTimer = setTimeout(() => stopTouchDust(), 750);
+}
+
+if (touchDustEnabled) {
+  dustCanvas.style.display = 'none';
+  touchDust.style.display = 'block';
+  // Repeat a quiet seamless tile, with a wider desktop pattern. No canvas redraws are
+  // needed during scrolling. A few short streaks read as dust, not stars.
+  const tileWidth = coarseDustInput ? 320 : 800;
+  const dots = Array.from({length: 72}, () => {
+    const x = Math.random() * (tileWidth - 6) + 3;
+    const y = Math.random() * 500 + 6;
+    const r = Math.random() * 0.60 + 0.38;
+    const a = Math.random() * 0.40 + 0.37;
+    const rgb = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
+    const color = 'rgb(' + rgb.join(',') + ')';
+    return Math.random() < 0.48 ?
+      '<path d="M'+x.toFixed(2)+' '+y.toFixed(2)+' v'+(2.2+r*3.0).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+a.toFixed(2)+'" stroke-width="'+(r*0.72).toFixed(2)+'" stroke-linecap="round"/>' :
+      '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+color+'" fill-opacity="'+a.toFixed(2)+'"/>';
+  }).join('');
+  // Inline SVG avoids any reliance on data-URL image loading.
+  touchTrack.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="dust-repeat-tile" width="'+tileWidth+'" height="512" patternUnits="userSpaceOnUse">'+dots+'</pattern></defs><rect width="100%" height="100%" fill="url(#dust-repeat-tile)"/></svg>';
+  dustArtwork = touchTrack.querySelector('svg');
+  if (mouseDustEnabled) {
+    touchTrack.style.transform = 'translate3d(0,0,0)';
+  } else if (touchDustNative) {
+    touchTrack.classList.add('native-scroll');
+    updateDustCycles();
+    window.addEventListener('resize', updateDustCycles, {passive:true});
+    if (window.ResizeObserver) new ResizeObserver(updateDustCycles).observe(document.body);
+  } else if (touchTrack.animate) {
+    dustMotion = touchTrack.animate([
+      { transform: 'translate3d(0,0,0)' },
+      { transform: 'translate3d(0,-512px,0)' }
+    ], { duration: 2900, iterations: Infinity, easing: 'linear' });
+    dustMotion.currentTime = 2900 * 32;
+    dustMotion.pause();
+  } else {
+    // Legacy browsers use the existing canvas path.
+    touchDust.style.display = 'none';
+    dustCanvas.style.display = 'block';
+    touchDustEnabled = false;
+  }
+
+  function onTouchScroll() {
+    const now = performance.now(), y = readScrollY();
+    const dy = y - eventScrollY;
+    const elapsed = Math.max(8, Math.min(220, now - eventScrollTime));
+    if (Math.abs(dy) < 0.5) return;
+    eventScrollY = y; eventScrollTime = now;
+    touchScrollSignals++;
+    if (mouseDustEnabled && !motionPreference.matches && !document.hidden) queueMouseDust(dy);
+    moveTouchDust(dy * 1.3 * (1000/60) / elapsed);
+  }
+  window.addEventListener('scroll', onTouchScroll, {passive:true});
+  document.addEventListener('scroll', onTouchScroll, {passive:true});
+  window.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { gestureY = null; return; }
+    gestureY = e.touches[0].clientY;
+    gestureX = e.touches[0].clientX;
+    gestureTime = performance.now();
+  }, {passive:true});
+  window.addEventListener('touchmove', e => {
+    if (gestureY === null || e.touches.length !== 1) return;
+    const p = e.touches[0], now = performance.now();
+    const dy = gestureY - p.clientY, dx = gestureX - p.clientX;
+    const elapsed = Math.max(8, Math.min(100, now - gestureTime));
+    gestureY = p.clientY; gestureX = p.clientX; gestureTime = now;
+    if (Math.abs(dy) < 2 || Math.abs(dy) <= Math.abs(dx)) return;
+    const root = document.scrollingElement || document.documentElement;
+    const y = readScrollY(), maxY = root.scrollHeight - root.clientHeight;
+    if ((dy < 0 && y <= 0) || (dy > 0 && y >= maxY)) return;
+    // Gesture input precedes a delayed Safari scroll event.
+    touchGestureSignals++;
+    moveTouchDust(dy * 1.3 * (1000/60) / elapsed);
+  }, {passive:true});
+  window.addEventListener('touchend', () => { gestureY = null; }, {passive:true});
+  window.addEventListener('touchcancel', () => { gestureY = null; }, {passive:true});
+  if (motionPreference.addEventListener) motionPreference.addEventListener('change', () => {
+    if (motionPreference.matches) stopTouchDust(true);
+  });
 }
 
 // SAM-B STATUS ROTATION
@@ -2147,102 +2486,6 @@ document.getElementById('sub-btn').addEventListener('click', function() {
   }
 });
 
-// ══════════════════════════════════════════
-// SPACE DUST PARTICLE SYSTEM
-// ══════════════════════════════════════════
-const dustCanvas = document.getElementById('dust-canvas');
-const dctx = dustCanvas.getContext('2d');
-
-function resizeDust() {
-  dustCanvas.width  = window.innerWidth;
-  dustCanvas.height = window.innerHeight;
-}
-
-// Run resize immediately and again after a short delay to ensure proper sizing
-resizeDust();
-setTimeout(resizeDust, 100);
-window.addEventListener('resize', resizeDust);
-
-const DUST_COLORS = [
-  [255,255,255],[255,255,255],[255,255,255],[255,255,255],
-  [220,255,250],[220,255,250],
-  [0,255,204],
-  [180,240,235],
-];
-
-let scrollVel = 0;
-let scrollDir = -1;
-let decayTick = 0;
-let lastScrollY = window.scrollY;
-
-class Fleck {
-  constructor(randomY) { this.init(randomY); }
-
-  init(randomY) {
-    this.x    = Math.random() * dustCanvas.width;
-    this.y    = randomY
-      ? Math.random() * dustCanvas.height
-      : (scrollDir < 0 ? -4 : dustCanvas.height + 4);
-    this.sz   = Math.random() * 1.4 + 0.5;
-    this.col  = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
-    this.spd  = Math.random() * 0.5 + 0.5;
-    this.a    = 0;
-    this.maxA = Math.random() * 0.5 + 0.25;
-  }
-
-  update() {
-    this.y += scrollVel * this.spd * scrollDir * -1;
-    this.x += (Math.random() - 0.5) * scrollVel * 0.05;
-    const want = scrollVel > 0.2 ? this.maxA : 0;
-    this.a += (want - this.a) * 0.1;
-    if (this.y < -6 || this.y > dustCanvas.height + 6 ||
-        this.x < -6 || this.x > dustCanvas.width + 6) {
-      this.init(false);
-    }
-  }
-
-  draw() {
-    if (this.a < 0.01) return;
-    const [r,g,b] = this.col;
-    if (scrollVel > 10) {
-      const len = Math.min(scrollVel * this.spd * 0.35, 7);
-      dctx.beginPath();
-      dctx.strokeStyle = `rgba(${r},${g},${b},${this.a})`;
-      dctx.lineWidth = this.sz * 0.55;
-      dctx.moveTo(this.x, this.y);
-      dctx.lineTo(this.x, this.y + len * (scrollDir > 0 ? 1 : -1));
-      dctx.stroke();
-    } else {
-      dctx.beginPath();
-      dctx.arc(this.x, this.y, this.sz * 0.6, 0, Math.PI*2);
-      dctx.fillStyle = `rgba(${r},${g},${b},${this.a})`;
-      dctx.fill();
-    }
-  }
-}
-
-const flecks = Array.from({ length: 220 }, () => new Fleck(true));
-
-// Scroll tracking
-window.addEventListener('scroll', () => {
-  const y     = window.scrollY;
-  const delta = y - lastScrollY;
-  scrollVel = Math.abs(delta) * 1.3;
-  scrollDir = delta >= 0 ? 1 : -1;
-  decayTick = 0;
-  lastScrollY = y;
-
-  const pct = Math.min(scrollVel / 28 * 100, 100);
-  document.getElementById('vel-bar').style.width = pct + '%';
-  const dirEl = document.getElementById('vel-dir');
-  if (delta > 0) {
-    dirEl.textContent = '↓ descending';
-    dirEl.style.color = '#ff4444';
-  } else {
-    dirEl.textContent = '↑ ascending';
-    dirEl.style.color = '#ffd060';
-  }
-}, { passive: true });
 // ══════════════════════════════════════════
 // UTILITIES
 // ══════════════════════════════════════════
@@ -2379,9 +2622,10 @@ function initScrollTyping() {
   });
 }
 
-// Start once fonts ready
+// Start the backdrop immediately, even if a web font is delayed.
+requestAnimationFrame(mainLoop);
+// Text animation still waits for fonts.
 document.fonts.ready.then(() => {
-  mainLoop();
   runBootSequence();
   initScrollTyping();
 });
