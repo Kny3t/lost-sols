@@ -90,10 +90,14 @@ body {
 }
 #touch-dust-track {
   position: absolute; top: 0; left: 0; width: 100%;
-  height: calc(100% + 512px);
+  height: calc(100% + 1024px);
   will-change: transform;
 }
-#touch-dust-track svg { display: block; width: 100%; height: 100%; }
+#touch-dust-track svg {
+  position: absolute; top: -512px; left: 0; display: block;
+  width: 100%; height: calc(100% + 1024px);
+  will-change: transform;
+}
 @keyframes touch-dust-travel { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-512px,0); } }
 #touch-dust-track.native-scroll { animation: touch-dust-travel 1s linear both; animation-iteration-count: var(--dust-cycles, 24); animation-timeline: scroll(root block);
 }
@@ -2254,12 +2258,54 @@ function updateDustCycles() {
   touchTrack.style.setProperty('--dust-cycles', String(Math.max(1, 1.3 * (root.scrollHeight - root.clientHeight) / 512)));
 }
 let dustMotion = null, dustTimer = null, dustPauseTimer = null;
+let glideTimer = null, glideAnimation = null, dustArtwork = null;
+let glideOffset = 0, lastGlideSpeed = 0;
 let gestureY = null, gestureX = null, gestureTime = 0;
 let eventScrollY = readScrollY(), eventScrollTime = performance.now();
+
+function wrapGlide(offset) {
+  return ((offset + 512) % 512 + 512) % 512 - 512;
+}
+
+function freezeGlide() {
+  if (!dustArtwork || !glideAnimation) return;
+  let current = glideOffset;
+  try {
+    const value = getComputedStyle(dustArtwork).transform;
+    if (value !== 'none') current = new DOMMatrixReadOnly(value).m42;
+  } catch (_) { /* retain last valid position */ }
+  glideAnimation.cancel();
+  glideAnimation = null;
+  glideOffset = wrapGlide(current);
+  dustArtwork.style.transform = 'translate3d(0,' + glideOffset + 'px,0)';
+}
+
+function startGlide() {
+  if (!touchDustEnabled || motionPreference.matches || document.hidden || !dustArtwork || !dustArtwork.animate) return;
+  freezeGlide();
+  if (dustMotion) dustMotion.pause();
+  // The scroll timeline stops immediately; this independent layer coasts on.
+  const velocity = lastGlideSpeed;
+  const distance = -Math.sign(velocity) * Math.min(165, Math.max(5, Math.abs(velocity) * 11));
+  const from = glideOffset, to = from + distance;
+  glideAnimation = dustArtwork.animate([
+    {transform:'translate3d(0,'+from+'px,0)'},
+    {transform:'translate3d(0,'+to+'px,0)'}
+  ], {duration: 1050, easing: 'cubic-bezier(0.16,0.78,0.25,1)', fill:'forwards'});
+  const running = glideAnimation;
+  running.onfinish = () => {
+    if (glideAnimation !== running) return;
+    glideOffset = wrapGlide(to);
+    dustArtwork.style.transform = 'translate3d(0,'+glideOffset+'px,0)';
+    running.cancel();
+    glideAnimation = null;
+  };
+}
 
 function stopTouchDust(immediate = false) {
   clearTimeout(dustTimer);
   clearTimeout(dustPauseTimer);
+  if (immediate) { clearTimeout(glideTimer); freezeGlide(); }
   if (!touchDustEnabled) return;
   touchDust.style.transitionDuration = immediate ? '0ms' : '650ms';
   touchDust.style.opacity = '0';
@@ -2274,6 +2320,9 @@ function moveTouchDust(speed) {
   if (!touchDustEnabled || motionPreference.matches || document.hidden || Math.abs(speed) < 0.05) return;
   clearTimeout(dustTimer);
   clearTimeout(dustPauseTimer);
+  clearTimeout(glideTimer);
+  freezeGlide();
+  lastGlideSpeed = speed;
   const magnitude = Math.abs(speed);
   // Readable on a compact Retina screen, even when swiping slowly.
   touchDust.style.transitionDuration = '120ms';
@@ -2286,6 +2335,7 @@ function moveTouchDust(speed) {
   }
   updateHud(speed);
   // Keep moving through sparse native scroll events; fade once movement stops.
+  glideTimer = setTimeout(startGlide, 90);
   dustTimer = setTimeout(() => stopTouchDust(), 750);
 }
 
@@ -2308,6 +2358,7 @@ if (touchDustEnabled) {
   }).join('');
   // Inline SVG avoids any reliance on data-URL image loading.
   touchTrack.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="dust-repeat-tile" width="'+tileWidth+'" height="512" patternUnits="userSpaceOnUse">'+dots+'</pattern></defs><rect width="100%" height="100%" fill="url(#dust-repeat-tile)"/></svg>';
+  dustArtwork = touchTrack.querySelector('svg');
   if (touchDustNative) {
     touchTrack.classList.add('native-scroll');
     updateDustCycles();
