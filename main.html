@@ -11,7 +11,8 @@
 <script>
 // Force fonts to load before page renders
 document.fonts.ready.then(function() {
-  document.body.classList.add('fonts-loaded');
+  if (document.body) document.body.classList.add('fonts-loaded');
+  else document.addEventListener('DOMContentLoaded', () => document.body.classList.add('fonts-loaded'), { once: true });
 });
 
 // FontFace API fallback - explicitly load Cinzel Decorative
@@ -26,7 +27,7 @@ const cinzelDecBold = new FontFace('Cinzel Decorative',
 );
 Promise.all([cinzelDec.load(), cinzelDecBold.load()]).then(function(fonts) {
 fonts.forEach(f => document.fonts.add(f));
-document.body.classList.add('fonts-loaded');
+if (document.body) document.body.classList.add('fonts-loaded');
 // Force repaint of title elements
 document.querySelectorAll('.hero-title, .nav-title, .sec-title, .era-name, .footer-title, .updates-title').forEach(el => {
 el.style.opacity = '0.99';
