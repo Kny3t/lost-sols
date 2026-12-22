@@ -2270,7 +2270,7 @@ function moveTouchDust(speed) {
   clearTimeout(dustPauseTimer);
   const magnitude = Math.abs(speed);
   // Readable on a compact Retina screen, even when swiping slowly.
-  touchDust.style.opacity = String(Math.min(1, 0.65 + magnitude * 0.05));
+  touchDust.style.opacity = String(Math.min(0.78, 0.36 + magnitude * 0.035));
   const rate = Math.sign(speed) * Math.min(3.4, Math.max(0.35, magnitude / 5));
   if (dustMotion) {
     if (dustMotion.updatePlaybackRate) dustMotion.updatePlaybackRate(rate);
@@ -2287,15 +2287,15 @@ if (touchDustEnabled) {
   touchDust.style.display = 'block';
   // Repeat a quiet, seamless 320 × 512 CSS-pixel tile. No canvas redraws are
   // needed during scrolling. A few short streaks read as dust, not stars.
-  const dots = Array.from({length: 110}, () => {
+  const dots = Array.from({length: 72}, () => {
     const x = Math.random() * 314 + 3;
     const y = Math.random() * 500 + 6;
-    const r = Math.random() * 0.95 + 0.65;
-    const a = Math.random() * 0.50 + 0.50;
+    const r = Math.random() * 0.60 + 0.38;
+    const a = Math.random() * 0.40 + 0.37;
     const rgb = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
     const color = 'rgb(' + rgb.join(',') + ')';
-    return Math.random() < 0.30 ?
-      '<path d="M'+x.toFixed(2)+' '+y.toFixed(2)+' v'+(r*3.0).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+a.toFixed(2)+'" stroke-width="'+(r*0.85).toFixed(2)+'" stroke-linecap="round"/>' :
+    return Math.random() < 0.48 ?
+      '<path d="M'+x.toFixed(2)+' '+y.toFixed(2)+' v'+(2.2+r*3.0).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+a.toFixed(2)+'" stroke-width="'+(r*0.72).toFixed(2)+'" stroke-linecap="round"/>' :
       '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+color+'" fill-opacity="'+a.toFixed(2)+'"/>';
   }).join('');
   // Inline SVG avoids any reliance on data-URL image loading.
