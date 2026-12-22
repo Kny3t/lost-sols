@@ -1505,10 +1505,103 @@ footer {
   .sub-form { flex-direction: column; }
   .sub-input { border-right: 1px solid rgba(0,255,204,0.2); border-bottom: none; }
 }
+
+/* Private facelift: original archive styling, art-led hierarchy. */
+nav { background: linear-gradient(to bottom,rgba(0,0,0,.985),rgba(3,8,12,.94)); }
+.hero { min-height: auto; padding: 6.6rem 2rem 4.5rem; }
+.hero-inner { max-width: 1080px; }
+.hero-eyebrow { margin-bottom: .35rem; letter-spacing: .23em; }
+.hero-logo { width: min(100%, 550px); max-width: 550px; margin: 0 auto .6rem; image-rendering: auto; }
+body[data-logo-tone="warm"] .hero-logo { filter: url(#gold-edge-tone); }
+.hero-tag { margin-bottom: 1.65rem; }
+.archive-feature { margin: 0 auto 1.3rem; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); text-align: left; border: 1px solid #255753; background: linear-gradient(135deg,rgba(7,16,22,.97),rgba(8,14,20,.93)); position: relative; }
+.archive-feature::before { content:""; position:absolute; top:-1px; left:-1px; width:19px; height:19px; border-top:2px solid #c99550; border-left:2px solid #c99550; pointer-events:none; }
+.archive-visual { padding: .7rem; margin:0; min-width:0; border-right: 1px solid #24433e; }
+.archive-image { display:block; width:100%; border:0; padding:0; position:relative; background:#161d20; overflow:hidden; cursor:zoom-in; }
+.archive-image:focus-visible,.art-view-close:focus-visible { outline:2px solid #9de1ff; outline-offset:3px; }
+.art-viewer { margin:auto; padding:0; width:min(calc(100% - 1rem),1570px); max-width:none; max-height:calc(100% - 1rem); border:1px solid #527c78; color:#d9ebeb; background:#081116; box-shadow:0 0 35px #000; }
+.art-viewer::backdrop { background:rgba(0,4,8,.94); }
+.art-view-header { padding:.4rem .65rem; display:flex; align-items:center; justify-content:space-between; gap:.6rem; font:.78rem 'Share Tech Mono',monospace; }
+.art-view-close { width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center; padding:0; color:#ff4444; background:#14252a; border:1px solid #527c78; font:400 28px/1 Arial,sans-serif; cursor:pointer; }
+.art-viewer img { width:100%; height:auto; display:block; object-fit:contain; max-height:calc(100dvh - 80px); }
+body.art-view-open { overflow:hidden; }
+.archive-image img { width:100%; display:block; aspect-ratio:16/9; height:auto; object-fit:contain; }
+.archive-image-meta { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:#92b5b2; font: .69rem/1.5 'Share Tech Mono',monospace; letter-spacing:.05em; margin-top:.6rem; text-transform:uppercase; }
+.archive-feature-copy { display:flex; flex-direction:column; justify-content:center; padding:clamp(1.1rem,2.3vw,2.1rem); }
+.archive-feature-copy .sec-label { color:#62c9ba; margin:0 0 .5rem; }
+.archive-feature-copy h1 { font-family:'Cinzel Decorative',Georgia,serif; font-size:clamp(1.25rem,2.85vw,2.45rem); color:#f3dbac; line-height:1.2; margin:.2rem 0 .65rem; font-weight:400; }
+.archive-feature-copy p { color:#d2c9b6; font-size:1.05rem; line-height:1.55; margin:0 0 1rem; }
+.archive-feature-copy .hero-boot { margin:0 0 .9rem; max-width:none; font-size:.72rem; border-top:1px solid #24443f; padding-top:.85rem; color:#79b9b0; }
+.archive-feature-copy .hero-boot .typed-line { min-height:1.35em; margin:0; }
+.archive-feature-copy .hero-btns { justify-content:flex-start; gap:.5rem; }
+.archive-feature-copy .btn { padding:.8rem 1.12rem; font-size:.72rem; letter-spacing:.10em; }
+.hero-desc { max-width: 840px; margin:2.6rem auto 1rem; line-height:1.72; font-style:normal; font-size:1.12rem; }
+.hero-desc p { margin-bottom:1.15rem; }
+.hero-desc p:first-child::first-letter { float:none; font:inherit; color:inherit; }
+.hero-desc .intro-caption { color:#5fb8ad; font: .76rem 'Share Tech Mono',monospace; letter-spacing:.15em; margin-bottom:.7rem; display:block; }
+.hero > .descend-indicator { display:none; }
+.era-card.active { background: linear-gradient(135deg,rgba(38,25,13,.82),rgba(8,14,18,.96)); border-color:#9b733b; }
+.sec-label { color:#5cbfb2; }
+.nav-sub,.integrity-label,.ticker-item { color:#91a9b1; }
+.archive-feature-copy .hero-btns a:focus-visible,.projection-card:focus-visible,.demo-action:focus-visible,.samb-cube:focus-visible,.samb-trigger:focus-visible { outline:2px solid #9de1ff; outline-offset:3px; }
+.samb-cube, .overlay-samb-cube { animation:none!important; }
+.samb-cube { width:66px; height:auto; background:none; border:0; padding:0; }
+.samb-trigger { border:0; background:none; padding:0; width:48px; height:52px; }
+.samb-trigger.open { transform:none; }
+.samb-trigger .samb-sprite { width:75%; margin:auto; }
+.samb-hud { right:1.2rem; bottom:3.6rem; }
+.samb-log { max-width:150px; text-shadow:0 1px 5px #000,0 0 8px #000; }
+.overlay-samb-cube { width:42px; height:auto; }
+.samb-sprite { display:block; width:100%; aspect-ratio:192/208; background-image:url('assets/samb-atlas.png'); background-size:800% 1100%; background-repeat:no-repeat; background-position:var(--sx,0%) var(--sy,0%); }
+.tone-color .samb-sprite,body[data-projection="color"] :not(.projection-card)>.samb-sprite { filter:url(#samb-color); mask-image:repeating-linear-gradient(0deg,#000 0,#000 2px,rgba(0,0,0,.80) 2px,rgba(0,0,0,.80) 3px); }
+.tone-blue .samb-sprite,body[data-projection="blue"] :not(.projection-card)>.samb-sprite { filter:url(#samb-blue); opacity:.87; mask-image:repeating-linear-gradient(0deg,#000 0,#000 2px,rgba(0,0,0,.68) 2px,rgba(0,0,0,.68) 3px); }
+.tone-natural .samb-sprite { filter:none!important; mask-image:none!important; opacity:1!important; }
+body[data-projection="color"] .samb-cube,body[data-projection="color"] .samb-trigger,body[data-projection="color"] .overlay-samb-cube { filter:drop-shadow(0 0 4px rgba(98,196,255,.32)); }
+body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigger,body[data-projection="blue"] .overlay-samb-cube { filter:drop-shadow(0 0 6px rgba(81,181,255,.5)); }
+.preview-lab { max-width:760px; margin:1.5rem auto 0; padding:1.15rem; border:1px dashed #3f686c; background:#081116e8; text-align:left; }
+.preview-lab-title { font: .75rem 'Share Tech Mono',monospace; text-transform:uppercase; color:#99d8ee; letter-spacing:.12em; display:block; margin-bottom:.6rem; }
+.projection-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
+.projection-card { position:relative; color:#cde0df; border:1px solid #2b494d; background:#071017; padding:.5rem .35rem .7rem; text-align:center; cursor:pointer; font: .76rem/1.25 'Share Tech Mono',monospace; min-width:0; }
+.projection-card[aria-pressed="true"] { border-color:#a7daf6; background:#0c232c; box-shadow:inset 0 -2px 0 #9dd7f9; }
+.projection-card .samb-sprite { width:min(100%,84px); margin:0 auto; }
+.projection-card.tone-color .samb-sprite { filter:url(#samb-color) drop-shadow(0 0 4px #3d8cc3); }
+.projection-card.tone-blue .samb-sprite { filter:url(#samb-blue) drop-shadow(0 0 5px #309be6); }
+.lab-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+.demo-action { font: .75rem 'Share Tech Mono',monospace; color:#bcebf0; background:#0b1a20; border:1px solid #365e66; padding:.65rem .8rem; cursor:pointer; }
+.demo-action[aria-pressed="true"] { color:#f5d7a2; border-color:#c99b61; }
+.preview-lab p { color:#9bb2b9; font:.76rem/1.4 'Share Tech Mono',monospace; margin:.5rem 0 0; }
+@media(max-width:900px) {
+ .hero { padding:5.8rem 1.1rem 3rem; }
+ .archive-feature { grid-template-columns:1fr; max-width:700px; }
+ .archive-visual { border-right:0; border-bottom:1px solid #24433e; }
+ .archive-feature-copy { padding:1.2rem; }
+ .hero-logo { max-width:460px; width:87%; }
+ .samb-hud { display:none; }
+ .hero-desc { margin-top:2rem; }
+}
+@media(max-width:520px) {
+ .hero { padding:5.4rem .85rem 2.5rem; }
+ .hero-logo { width:95%; max-width:370px; margin-bottom:.35rem; }
+ .hero-tag { margin-bottom:1.3rem; }
+ .hero-eyebrow { font-size:.65rem; }
+ .archive-feature-copy h1 { font-size:1.45rem; }
+ .archive-image-meta { font-size:.6rem; }
+ .archive-visual { padding:.5rem; }
+ .preview-lab { padding:.7rem; }
+ .projection-card .samb-sprite { width:64px; }
+ .projection-card { font-size:.68rem; }
+ .hero-desc { font-size:1.05rem; }
+}
+@media(prefers-reduced-motion:reduce) { .samb-sprite { transition:none!important; } }
 </style>
 
 </head>
-<body>
+<body data-projection="color" data-logo-tone="warm">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="gold-edge-tone" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="identity"/><feFuncG type="table" tableValues="0 .25 .50 .73 .93"/><feFuncB type="table" tableValues="0 .22 .39 .54 .69"/></feComponentTransfer></filter>
+<filter id="samb-color" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".80 .04 .03 0 0 .12 .91 .06 0 .025 .25 .16 1.02 0 .055 0 0 0 1 0"/></filter>
+<filter id="samb-blue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".08 .10 .02 0 0 .20 .50 .14 0 .02 .26 .68 .25 0 .08 0 0 0 1 0"/></filter>
+</defs></svg>
 
 <!-- STARFIELD -->
 
@@ -1530,17 +1623,7 @@ footer {
 <!-- SAM-B HUD -->
 
 <div class="samb-hud">
-  <div class="samb-cube">
-    <svg viewBox="0 0 36 36" fill="none">
-      <rect x="8" y="8" width="20" height="20" stroke="#00a080" stroke-width="0.8" fill="rgba(0,255,204,0.03)"/>
-      <rect x="13" y="13" width="10" height="10" stroke="#00ffcc" stroke-width="0.8" fill="rgba(0,255,204,0.08)"/>
-      <line x1="8" y1="8" x2="13" y2="13" stroke="#00a080" stroke-width="0.5"/>
-      <line x1="28" y1="8" x2="23" y2="13" stroke="#00a080" stroke-width="0.5"/>
-      <line x1="8" y1="28" x2="13" y2="23" stroke="#00a080" stroke-width="0.5"/>
-      <line x1="28" y1="28" x2="23" y2="23" stroke="#00a080" stroke-width="0.5"/>
-      <circle cx="18" cy="18" r="1.5" fill="#00ffcc" opacity="0.9"/>
-    </svg>
-  </div>
+  <button type="button" class="samb-cube" id="samb-greet" aria-label="Greet Sam-B" title="Greet Sam-B"><span class="samb-sprite" data-samb-sprite aria-hidden="true"></span></button>
   <div class="samb-log">
     <span id="samb-status">// ARCHIVE: 28% RESTORED</span><br>
     <span class="blink">_</span>
@@ -1562,17 +1645,7 @@ footer {
     <li><a href="#updates">Signal</a></li>
   </ul>
   <!-- SAM-B CUBE TRIGGER — mobile only -->
-  <div class="samb-trigger" id="nav-trigger">
-    <svg viewBox="0 0 38 38" fill="none">
-      <rect x="8" y="8" width="22" height="22" stroke="#00a080" stroke-width="1" fill="rgba(0,255,204,0.04)"/>
-      <rect x="13" y="13" width="12" height="12" stroke="#00ffcc" stroke-width="1" fill="rgba(0,255,204,0.08)"/>
-      <line x1="8"  y1="8"  x2="13" y2="13" stroke="#00a080" stroke-width="0.7"/>
-      <line x1="30" y1="8"  x2="25" y2="13" stroke="#00a080" stroke-width="0.7"/>
-      <line x1="8"  y1="30" x2="13" y2="25" stroke="#00a080" stroke-width="0.7"/>
-      <line x1="30" y1="30" x2="25" y2="25" stroke="#00a080" stroke-width="0.7"/>
-      <circle cx="19" cy="19" r="2" fill="#00ffcc" opacity="0.9"/>
-    </svg>
-  </div>
+  <button type="button" class="samb-trigger" id="nav-trigger" aria-label="Open archive navigation" aria-expanded="false" aria-controls="nav-overlay"><span class="samb-sprite" data-samb-sprite aria-hidden="true"></span></button>
 </nav>
 
 <!-- FULL SCREEN NAV OVERLAY -->
@@ -1588,20 +1661,17 @@ footer {
   </ul>
   <div class="overlay-bottom">
     <div class="overlay-samb">
-      <svg class="overlay-samb-cube" viewBox="0 0 28 28" fill="none">
-        <rect x="4" y="4" width="20" height="20" stroke="#00a080" stroke-width="0.8" fill="rgba(0,255,204,0.03)"/>
-        <rect x="9" y="9" width="10" height="10" stroke="#00ffcc" stroke-width="0.8" fill="rgba(0,255,204,0.06)"/>
-        <line x1="4"  y1="4"  x2="9"  y2="9"  stroke="#00a080" stroke-width="0.5"/>
-        <line x1="24" y1="4"  x2="19" y2="9"  stroke="#00a080" stroke-width="0.5"/>
-        <line x1="4"  y1="24" x2="9"  y2="19" stroke="#00a080" stroke-width="0.5"/>
-        <line x1="24" y1="24" x2="19" y2="19" stroke="#00a080" stroke-width="0.5"/>
-        <circle cx="14" cy="14" r="1.5" fill="#00ffcc"/>
-      </svg>
+      <span class="overlay-samb-cube"><span class="samb-sprite" data-samb-sprite aria-hidden="true"></span></span>
       <span class="overlay-samb-text">// SAM-B OPERATIONAL · ALL ERAS LOGGED</span>
     </div>
   </div>
   <div class="overlay-close" id="overlay-close">✕</div>
 </div>
+
+<dialog class="art-viewer" id="art-viewer" aria-labelledby="art-view-title">
+  <div class="art-view-header"><span id="art-view-title">REC // AT-001 · ADVENT TELLURIA</span><button type="button" class="art-view-close" id="art-view-close" aria-label="Close enlarged artwork">×</button></div>
+  <img src="assets/advent-telluria-study.png" alt="Advent Telluria: four travelers passing through the gate" width="1536" height="864">
+</dialog>
 
 <!-- ═══ HERO ═══ -->
 
@@ -1609,17 +1679,11 @@ footer {
   <div class="hero-grid"></div>
   <div class="hero-inner">
 
-```
-<div class="hero-boot" id="hero-boot">
-  <div class="typed-line" data-text="// SAM-B BOOT SEQUENCE INITIALIZED..."></div>
-  <div class="typed-line" data-text="// ARCHIVE INTEGRITY CHECK: PARTIAL"></div>
-  <div class="typed-line" data-text="// LOADING CHRONICLE DATABASE..."></div>
-  <div class="typed-line" data-text="// RECORDS FOUND. DECRYPTING..." data-cursor="true"></div>
-</div>
+
 
 <p class="hero-eyebrow">Archive File: Project Lost Sols</p>
 
-<img src="https://kny3t.github.io/lost-sols/LS_Logo.apng" class="hero-logo" id="hero-video" alt="Lost Sols Logo">
+<img src="LS_Logo.apng" class="hero-logo" id="hero-video" alt="Lost Sols Logo" width="1500" height="450">
 
 <div class="hero-tag">
   <div class="hero-tag-line"></div>
@@ -1627,7 +1691,21 @@ footer {
   <div class="hero-tag-line"></div>
 </div>
 
-<div class="hero-desc">
+<div class="archive-feature" id="featured-record">
+<figure class="archive-visual"><button type="button" class="archive-image" id="art-enlarge" aria-label="Enlarge Advent Telluria artwork" aria-haspopup="dialog"><img src="assets/advent-telluria-study.png" alt="Work-in-progress pencil composition of four travelers passing through the gate" width="1536" height="864"></button><figcaption class="archive-image-meta"><span>REC // AT-001</span><span>COMPOSITION STUDY · WORK IN PROGRESS</span></figcaption></figure>
+<div class="archive-feature-copy"><span class="sec-label">Latest recovered record</span><h1>Advent Telluria</h1><p>Four travelers arrive in a world yet unknown. An early composition study from the Lost Sols archive.</p>
+<div class="hero-boot" id="hero-boot">
+  <div class="typed-line" data-text="// SAM-B BOOT SEQUENCE INITIALIZED..."></div>
+  <div class="typed-line" data-text="// ARCHIVE INTEGRITY CHECK: PARTIAL"></div>
+  <div class="typed-line" data-text="// LOADING CHRONICLE DATABASE..."></div>
+  <div class="typed-line" data-text="// RECORDS FOUND. DECRYPTING..." data-cursor="true"></div>
+</div>
+<div class="hero-btns">
+  <a href="#chronicle" class="btn btn-gold">Access Chronicle</a>
+  <a href="#characters" class="btn btn-cyan">View Records</a>
+</div>
+</div></div>
+<div class="hero-desc"><span class="intro-caption">// PRIMARY ARCHIVE ENTRY</span>
   <p>A compiled record of recurring patterns observed across worlds, lives, and cycles of existence.</p>
   <p>These entries examine the continuity between life, death, and thereafter — and the relationship between will and design. What is chosen and what appears already set in motion.</p>
   <p>The record spans ages. From the first thaw of a forgotten world to the outermost reaches of the cosmos. Woven through myth and ruin, echoes and apogee — an intimate stellar poem of mortals and the eternal. At its center — always — souls cast across the great expanse like light from a dying star — traveling further than any were meant to go — luminously.</p>
@@ -1635,15 +1713,9 @@ footer {
   <p>This archive has been established to observe the pattern — to document, interpret, and, where possible… remember what's lost.</p>
 </div>
 
-<div class="hero-btns">
-  <a href="#chronicle" class="btn btn-gold">Access Chronicle</a>
-  <a href="#characters" class="btn btn-cyan">View Records</a>
-</div>
-```
-
   </div>
 
-  <div style="position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-direction:column; align-items:center; gap:0.4rem;">
+  <div class="descend-indicator" style="position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-direction:column; align-items:center; gap:0.4rem;">
     <span style="font-family:'Share Tech Mono',monospace; font-size:0.68rem; color:#404050; letter-spacing:0.2em;">SCROLL TO DESCEND</span>
     <div style="width:1px; height:32px; background:linear-gradient(to bottom, #00a080, transparent);"></div>
   </div>
@@ -1697,7 +1769,6 @@ footer {
 
   <div class="chronicle-track">
 
-```
 <!-- ACCLIVITY -->
 <div class="era-row">
   <div class="era-left">
@@ -1842,7 +1913,6 @@ footer {
     </div>
   </div>
 </div>
-```
 
   </div>
 </section>
@@ -1881,7 +1951,6 @@ footer {
       </div>
     </div>
 
-```
 <div class="char-card">
   <div class="char-inner">
     <div class="char-scan"></div>
@@ -1914,7 +1983,6 @@ footer {
   <span class="char-add-icon">+</span>
   <span>More Records<br>Pending Restoration</span>
 </div>
-```
 
   </div>
 </section>
@@ -1932,7 +2000,6 @@ footer {
 <section class="wrap" id="about">
   <div class="about-grid">
 
-```
 <div class="about-portrait-wrap">
   <div class="about-portrait">
     <div class="portrait-scan"></div>
@@ -1967,7 +2034,6 @@ footer {
   </p>
   <a href="#updates" class="btn btn-cyan" style="margin-top:1rem;">Follow the Signal →</a>
 </div>
-```
 
   </div>
 </section>
@@ -2638,12 +2704,14 @@ const navClose   = document.getElementById('overlay-close');
 function openNav() {
   navOverlay.classList.add('open');
   navTrigger.classList.add('open');
+  navTrigger.setAttribute('aria-expanded','true');
   document.body.style.overflow = 'hidden';
 }
 
 function closeNav() {
   navOverlay.classList.remove('open');
   navTrigger.classList.remove('open');
+  navTrigger.setAttribute('aria-expanded','false');
   document.body.style.overflow = '';
 }
 
@@ -2658,6 +2726,76 @@ navOverlay.addEventListener('click', (e) => {
 });
 </script>
 
+
+<script>
+// Preview-only animation controller. Unmodified, approved 192×208 atlas cells.
+(function(){
+const nodes=[...document.querySelectorAll('[data-samb-sprite]')];
+const states={idle:{row:0,t:[2400,110,110,140,140,320]},wave:{row:3,t:[140,140,140,280]},review:{row:8,t:[150,150,150,150,150,280]}};
+let state='idle',frame=0,timer;
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+// The two gaze rows contain sixteen clockwise directions, starting at north.
+let pointer=null, gazeRAF=0, touchTimer=0;
+function render(){
+  for(const el of nodes){
+    let row=states[state].row,col=frame;
+    // Action and shutter-blink frames take priority over gaze.
+    if(pointer && state==='idle' && frame!==3 && frame!==4 && !reduced.matches){
+      const rect=el.getBoundingClientRect();
+      if(rect.width && rect.height){
+        const dx=pointer.x-(rect.left+rect.width*102/192);
+        const dy=pointer.y-(rect.top+rect.height*129/208);
+        if(Math.hypot(dx,dy)>5){
+          const direction=(Math.round(Math.atan2(dx,-dy)*8/Math.PI)+16)%16;
+          row=9+Math.floor(direction/8);col=direction%8;
+        }
+      }
+    }
+    el.style.setProperty('--sx',(col*100/7)+'%');
+    el.style.setProperty('--sy',(row*10)+'%');
+  }
+}
+function queueGaze(){
+  if(gazeRAF)return;
+  gazeRAF=requestAnimationFrame(()=>{gazeRAF=0;render();});
+}
+function resetGaze(){pointer=null;clearTimeout(touchTimer);queueGaze();}
+window.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'||reduced.matches)return;
+  clearTimeout(touchTimer);pointer={x:e.clientX,y:e.clientY};queueGaze();
+},{passive:true});
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||reduced.matches)return;
+  clearTimeout(touchTimer);pointer={x:e.clientX,y:e.clientY};queueGaze();
+  touchTimer=setTimeout(resetGaze,1600);
+},{passive:true});
+document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')resetGaze();});
+window.addEventListener('blur',resetGaze);
+window.addEventListener('resize',queueGaze,{passive:true});
+function advance(){if(reduced.matches){state='idle';frame=0;render();return;}render();timer=setTimeout(()=>{frame++;if(frame>=states[state].t.length){state='idle';frame=0;}advance();},states[state].t[frame]);}
+function play(name){clearTimeout(timer);state=reduced.matches?'idle':name;frame=0;advance();}
+document.getElementById('samb-greet').addEventListener('click',()=>play('wave'));
+document.getElementById('nav-trigger').addEventListener('click',()=>play('review'));
+const artButton=document.getElementById('art-enlarge');
+const artViewer=document.getElementById('art-viewer');
+const artClose=document.getElementById('art-view-close');
+artButton.addEventListener('click',()=>{
+  artViewer.showModal();
+  document.body.classList.add('art-view-open');
+  artClose.focus({preventScroll:true});
+  play('review');
+});
+artClose.addEventListener('click',()=>artViewer.close());
+artViewer.addEventListener('click',e=>{if(e.target===artViewer){const r=artViewer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)artViewer.close();}});
+artViewer.addEventListener('close',()=>{
+  document.body.classList.remove('art-view-open');
+  artButton.focus({preventScroll:true});
+});
+if(reduced.addEventListener)reduced.addEventListener('change',()=>play('idle'));
+play('idle');
+})();
+</script>
 </body>
 </html>
+
 
