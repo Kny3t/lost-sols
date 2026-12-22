@@ -86,7 +86,7 @@ body {
   height: 100vh; height: 100lvh;
   overflow: hidden; pointer-events: none; z-index: 2;
   opacity: 0; visibility: visible; display: none; transform: translate3d(0,0,0);
-  transition: opacity 220ms ease-out;
+  transition: opacity 550ms ease-out;
 }
 #touch-dust-track {
   position: absolute; top: 0; left: 0; width: 100%;
@@ -2054,6 +2054,7 @@ let fieldWidth = 1, fieldHeight = 1, backingScale = 1;
 let resizePending = true, lastFrame = null, lastStarDraw = -Infinity;
 let lastScrollY = null, scrollVelocity = 0;
 let dustWasVisible = false;
+let lastDustScrollAt = -Infinity, canvasDustSpeed = 0;
 const velBar = document.getElementById('vel-bar');
 const velDirection = document.getElementById('vel-dir');
 
@@ -2137,8 +2138,9 @@ class Fleck {
     const spanY = fieldHeight + pad * 2, spanX = fieldWidth + pad * 2;
     this.y = ((this.y + pad) % spanY + spanY) % spanY - pad;
     this.x = ((this.x + pad) % spanX + spanX) % spanX - pad;
-    const want = Math.min(1, speed / 0.8) * this.maxA;
-    this.a += (want - this.a) * (1 - Math.exp(-dt / 150));
+    const holding = performance.now() - lastDustScrollAt < 750;
+    const want = holding ? Math.min(1, Math.max(speed, Math.abs(canvasDustSpeed)) / 0.8) * this.maxA : 0;
+    this.a += (want - this.a) * (1 - Math.exp(-dt / (holding ? 150 : 320)));
   }
   draw(signedSpeed) {
     if (this.a < 0.01) return;
@@ -2182,6 +2184,8 @@ function resetMotion() {
   lastFrame = null;
   lastScrollY = null;
   scrollVelocity = 0;
+  lastDustScrollAt = -Infinity;
+  canvasDustSpeed = 0;
   lastStarDraw = -Infinity;
   flecks.forEach(f => { f.a = 0; });
   resizePending = true;
@@ -2206,6 +2210,7 @@ function mainLoop(now = performance.now()) {
   scrollVelocity = reset || motionPreference.matches ? 0 :
     scrollVelocity + (target - scrollVelocity) * (1 - Math.exp(-dt / tau));
   if (Math.abs(scrollVelocity) < 0.04) scrollVelocity = 0;
+  if (!touchDustEnabled && Math.abs(delta) > 0.1 && !motionPreference.matches) { lastDustScrollAt = now; canvasDustSpeed = scrollVelocity; }
   // Twinkle on a modest cadence; the moving dust follows every animation frame.
   if (now - lastStarDraw >= 1000 / 30 - 1 || lastStarDraw === -Infinity) {
     drawStars(now);
@@ -2233,12 +2238,12 @@ function mainLoop(now = performance.now()) {
 }
 
 
-// iOS/native touch scrolling may run on a separate compositor while canvas
-// callbacks are batched. Animate a seamless dust texture by transform instead.
+// Use the same composited dust layer across mobile and desktop. Native scroll
+// timelines synchronize the texture with scrolling; older browsers use WAAPI.
 const touchDust = document.getElementById('touch-dust');
 const touchTrack = document.getElementById('touch-dust-track');
-let touchDustEnabled = !!(touchDust && touchTrack &&
-  (window.matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0));
+const coarseDustInput = window.matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+let touchDustEnabled = !!(touchDust && touchTrack);
 const nativeDustTimeline = touchDustEnabled && !!(window.CSS && CSS.supports('animation-timeline', 'scroll(root block)'));
 let touchDustNative = nativeDustTimeline;
 let touchScrollSignals = 0, touchGestureSignals = 0;
@@ -2256,11 +2261,12 @@ function stopTouchDust(immediate = false) {
   clearTimeout(dustTimer);
   clearTimeout(dustPauseTimer);
   if (!touchDustEnabled) return;
+  touchDust.style.transitionDuration = immediate ? '0ms' : '650ms';
   touchDust.style.opacity = '0';
   updateHud(0);
   if (dustMotion) {
     if (immediate) dustMotion.pause();
-    else dustPauseTimer = setTimeout(() => dustMotion.pause(), 230);
+    else dustPauseTimer = setTimeout(() => dustMotion.pause(), 670);
   }
 }
 
@@ -2270,6 +2276,7 @@ function moveTouchDust(speed) {
   clearTimeout(dustPauseTimer);
   const magnitude = Math.abs(speed);
   // Readable on a compact Retina screen, even when swiping slowly.
+  touchDust.style.transitionDuration = '120ms';
   touchDust.style.opacity = String(Math.min(0.78, 0.36 + magnitude * 0.035));
   const rate = Math.sign(speed) * Math.min(3.4, Math.max(0.35, magnitude / 5));
   if (dustMotion) {
@@ -2279,16 +2286,17 @@ function moveTouchDust(speed) {
   }
   updateHud(speed);
   // Keep moving through sparse native scroll events; fade once movement stops.
-  dustTimer = setTimeout(() => stopTouchDust(), 420);
+  dustTimer = setTimeout(() => stopTouchDust(), 750);
 }
 
 if (touchDustEnabled) {
   dustCanvas.style.display = 'none';
   touchDust.style.display = 'block';
-  // Repeat a quiet, seamless 320 × 512 CSS-pixel tile. No canvas redraws are
+  // Repeat a quiet seamless tile, with a wider desktop pattern. No canvas redraws are
   // needed during scrolling. A few short streaks read as dust, not stars.
+  const tileWidth = coarseDustInput ? 320 : 800;
   const dots = Array.from({length: 72}, () => {
-    const x = Math.random() * 314 + 3;
+    const x = Math.random() * (tileWidth - 6) + 3;
     const y = Math.random() * 500 + 6;
     const r = Math.random() * 0.60 + 0.38;
     const a = Math.random() * 0.40 + 0.37;
@@ -2299,7 +2307,7 @@ if (touchDustEnabled) {
       '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+color+'" fill-opacity="'+a.toFixed(2)+'"/>';
   }).join('');
   // Inline SVG avoids any reliance on data-URL image loading.
-  touchTrack.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="dust-repeat-tile" width="320" height="512" patternUnits="userSpaceOnUse">'+dots+'</pattern></defs><rect width="100%" height="100%" fill="url(#dust-repeat-tile)"/></svg>';
+  touchTrack.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="dust-repeat-tile" width="'+tileWidth+'" height="512" patternUnits="userSpaceOnUse">'+dots+'</pattern></defs><rect width="100%" height="100%" fill="url(#dust-repeat-tile)"/></svg>';
   if (touchDustNative) {
     touchTrack.classList.add('native-scroll');
     updateDustCycles();
@@ -2313,7 +2321,7 @@ if (touchDustEnabled) {
     dustMotion.currentTime = 2900 * 32;
     dustMotion.pause();
   } else {
-    // Older touch browsers use the existing canvas path.
+    // Legacy browsers use the existing canvas path.
     touchDust.style.display = 'none';
     dustCanvas.style.display = 'block';
     touchDustEnabled = false;
@@ -2323,8 +2331,8 @@ if (touchDustEnabled) {
     const now = performance.now(), y = readScrollY();
     const dy = y - eventScrollY;
     const elapsed = Math.max(8, Math.min(220, now - eventScrollTime));
-    eventScrollY = y; eventScrollTime = now;
     if (Math.abs(dy) < 0.5) return;
+    eventScrollY = y; eventScrollTime = now;
     touchScrollSignals++;
     moveTouchDust(dy * 1.3 * (1000/60) / elapsed);
   }
