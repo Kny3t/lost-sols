@@ -15,25 +15,25 @@ document.fonts.ready.then(function() {
 });
 
 // FontFace API fallback - explicitly load Cinzel Decorative
-if (‘FontFace’ in window) {
-const cinzelDec = new FontFace(‘Cinzel Decorative’,
-‘url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaHSScvJGqLYhG8nNt8KPaJvgP65gPBSg.woff2) format(“woff2”)’,
-{ weight: ‘400’ }
+if ('FontFace' in window) {
+const cinzelDec = new FontFace('Cinzel Decorative',
+'url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaHSScvJGqLYhG8nNt8KPaJvgP65gPBSg.woff2) format("woff2")',
+{ weight: '400' }
 );
-const cinzelDecBold = new FontFace(‘Cinzel Decorative’,
-‘url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaCSScvJGqLYhG8nNt8KPaJvgP-aSWqMvI.woff2) format(“woff2”)’,
-{ weight: ‘700’ }
+const cinzelDecBold = new FontFace('Cinzel Decorative',
+'url(https://fonts.gstatic.com/s/cinzeldecorative/v16/daaCSScvJGqLYhG8nNt8KPaJvgP-aSWqMvI.woff2) format("woff2")',
+{ weight: '700' }
 );
 Promise.all([cinzelDec.load(), cinzelDecBold.load()]).then(function(fonts) {
 fonts.forEach(f => document.fonts.add(f));
-document.body.classList.add(‘fonts-loaded’);
+document.body.classList.add('fonts-loaded');
 // Force repaint of title elements
-document.querySelectorAll(’.hero-title, .nav-title, .sec-title, .era-name, .footer-title, .updates-title’).forEach(el => {
-el.style.opacity = ‘0.99’;
-setTimeout(() => el.style.opacity = ‘1’, 50);
+document.querySelectorAll('.hero-title, .nav-title, .sec-title, .era-name, .footer-title, .updates-title').forEach(el => {
+el.style.opacity = '0.99';
+setTimeout(() => el.style.opacity = '1', 50);
 });
 }).catch(function(err) {
-console.log(‘Font load failed, using fallback:’, err);
+console.log('Font load failed, using fallback:', err);
 });
 }
 </script>
@@ -66,29 +66,17 @@ body {
 
 /* ── STARFIELD ── */
 /* ── STARFIELD CANVAS ── */
-#star-canvas {
-  position: fixed;
-  top: 0 !important; 
-  left: 0 !important;
-  width: 100vw !important; 
-  height: 100vh !important;
-  pointer-events: none;
-  z-index: 0;
-  display: block;
-  will-change: auto;
-  transform: translateZ(0);
-}
-
-/* ── SPACE DUST CANVAS ── */
-#dust-canvas {
+#star-canvas, #dust-canvas {
   position: fixed;
   top: 0; left: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   pointer-events: none;
-  z-index: 1;
   display: block;
 }
+#star-canvas { z-index: 0; }
+#dust-canvas { z-index: 1; }
 
 /* ── VELOCITY HUD ── */
 .vel-hud {
@@ -2010,107 +1998,212 @@ footer {
 </footer>
 
 <script>
-// STARFIELD
-// ══════════════════════════════════════════
-// CANVAS STARFIELD
-// ══════════════════════════════════════════
+// STARFIELD — CSS-pixel geometry, bounded backing resolution and stable positions.
 const starCanvas = document.getElementById('star-canvas');
+const dustCanvas = document.getElementById('dust-canvas');
 const sctx = starCanvas.getContext('2d');
-
-function resizeStars() {
-  starCanvas.width  = window.innerWidth;
-  starCanvas.height = window.innerHeight;
-}
-resizeStars();
-window.addEventListener('resize', () => { resizeStars(); generateStars(); drawStars(); });
-
-// Generate star data
+const dctx = dustCanvas.getContext('2d');
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const STAR_COUNT = 380;
-let stars = [];
+const DUST_COUNT = 220;
+const DUST_COLORS = [
+  [255,255,255],[255,255,255],[255,255,255],[255,255,255],
+  [220,255,250],[220,255,250],[0,255,204],[180,240,235],
+];
+const stars = Array.from({ length: STAR_COUNT }, () => {
+  const isTwinkler = Math.random() < 0.3;
+  return {
+    x: Math.random(), y: Math.random(), sizeSeed: Math.random(),
+    baseA: Math.random() * 0.4 + 0.6,
+    phase: Math.random() * Math.PI * 2,
+    speed: isTwinkler ? Math.random() * 1.8 + 0.8 : Math.random() * 0.3 + 0.1,
+    twinkleAmp: isTwinkler ? Math.random() * 0.45 + 0.35 : Math.random() * 0.08 + 0.02,
+    sizeAmp: isTwinkler ? Math.random() * 0.5 + 0.3 : 0.05,
+    r: 255, g: Math.random() > 0.85 ? 240 : 255,
+    b: Math.random() > 0.9 ? 200 : 255,
+  };
+});
 
-function generateStars() {
-  stars = [];
-  const maxSz = isMobile ? 1.8 : 3.5;
-  const minSz = isMobile ? 0.4 : 0.6;
-  for (let i = 0; i < STAR_COUNT; i++) {
-    const sz = Math.random() * maxSz + minSz;
-    // Roughly 30% of stars are dramatic twinklers, rest are steady
-    const isTwinkler = Math.random() < 0.3;
-    stars.push({
-      x:      Math.random() * starCanvas.width,
-      y:      Math.random() * starCanvas.height,
-      sz,
-      baseA:  Math.random() * 0.4 + 0.6,
-      phase:  Math.random() * Math.PI * 2,
-      speed:  isTwinkler ? Math.random() * 1.8 + 0.8 : Math.random() * 0.3 + 0.1,
-      twinkleAmp: isTwinkler ? Math.random() * 0.45 + 0.35 : Math.random() * 0.08 + 0.02,
-      sizeAmp: isTwinkler ? Math.random() * 0.5 + 0.3 : 0.05,
-      r: 255,
-      g: Math.random() > 0.85 ? 240 : 255,
-      b: Math.random() > 0.9  ? 200 : 255,
-    });
-  }
+let fieldWidth = 1, fieldHeight = 1, backingScale = 1;
+let resizePending = true, lastFrame = null, lastStarDraw = -Infinity;
+let lastScrollY = null, scrollVelocity = 0;
+let dustWasVisible = false;
+const velBar = document.getElementById('vel-bar');
+const velDirection = document.getElementById('vel-dir');
+
+function readScrollY() {
+  const root = document.scrollingElement || document.documentElement;
+  const raw = window.scrollY ?? root.scrollTop;
+  // Ignore rubber-band overscroll on touch browsers.
+  return Math.max(0, Math.min(raw, Math.max(0, root.scrollHeight - root.clientHeight)));
 }
 
-const isMobile = window.innerWidth < 768;
+function sizeCanvas(canvas, ctx, width, height, scale) {
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
+}
 
-generateStars();
-
-function drawStars() {
-  sctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-  const t = performance.now() / 1000;
-
-  stars.forEach(star => {
-    const twinkle = Math.sin(t * star.speed + star.phase);
-    const alpha   = Math.max(0.05, Math.min(1, star.baseA + twinkle * star.twinkleAmp));
-    const size    = Math.max(0.3, star.sz + twinkle * star.sizeAmp);
-
-    sctx.save();
-    sctx.globalAlpha = alpha;
-
-    if (!isMobile && size > 1.5) {
-      sctx.shadowColor = `rgba(${star.r},${star.g},${star.b},0.8)`;
-      sctx.shadowBlur  = size * 4;
-    }
-
-    sctx.beginPath();
-    sctx.arc(star.x, star.y, size * 0.7, 0, Math.PI * 2);
-    sctx.fillStyle = `rgb(${star.r},${star.g},${star.b})`;
-    sctx.fill();
-
-    sctx.restore();
+function resizeField() {
+  const bounds = starCanvas.getBoundingClientRect();
+  const width = Math.max(1, bounds.width), height = Math.max(1, bounds.height);
+  const oldWidth = fieldWidth, oldHeight = fieldHeight;
+  fieldWidth = width;
+  fieldHeight = height;
+  // Sharp on Retina/HiDPI with a cap to avoid excessively large mobile buffers.
+  backingScale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5000000 / (width * height)));
+  sizeCanvas(starCanvas, sctx, width, height, backingScale);
+  sizeCanvas(dustCanvas, dctx, width, height, backingScale);
+  flecks.forEach(f => {
+    f.x *= width / oldWidth;
+    f.y *= height / oldHeight;
   });
+  if (Math.abs(width - oldWidth) > 32) {
+    lastScrollY = readScrollY();
+    scrollVelocity = 0;
+  }
+  lastStarDraw = -Infinity;
+  resizePending = false;
 }
 
-function dustLoop() {
-  dctx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+function drawStars(now) {
+  sctx.clearRect(0, 0, fieldWidth, fieldHeight);
+  const mobile = fieldWidth < 768;
+  const t = now / 1000;
+  stars.forEach(star => {
+    const wave = motionPreference.matches ? 0 : Math.sin(t * star.speed + star.phase);
+    const alpha = Math.max(0.05, Math.min(1, star.baseA + wave * star.twinkleAmp));
+    const size = Math.max(0.3, star.sizeSeed * (mobile ? 1.8 : 3.5) + (mobile ? 0.4 : 0.6) + wave * star.sizeAmp);
+    sctx.globalAlpha = alpha;
+    sctx.shadowColor = !mobile && size > 1.5 ? `rgba(${star.r},${star.g},${star.b},0.8)` : 'transparent';
+    sctx.shadowBlur = !mobile && size > 1.5 ? size * 4 * backingScale : 0;
+    sctx.fillStyle = `rgb(${star.r},${star.g},${star.b})`;
+    sctx.beginPath();
+    sctx.arc(star.x * fieldWidth, star.y * fieldHeight, size * 0.7, 0, Math.PI * 2);
+    sctx.fill();
+  });
+  sctx.globalAlpha = 1;
+  sctx.shadowBlur = 0;
+  sctx.shadowColor = 'transparent';
+}
 
-  decayTick++;
-  if (decayTick > 2) {
-    scrollVel *= 0.86;
-    if (scrollVel < 0.04) {
-      scrollVel = 0;
-      const dirEl = document.getElementById('vel-dir');
-      if (dirEl) {
-        dirEl.textContent = '— idle';
-        dirEl.style.color = '#00a080';
-      }
-      const velBar = document.getElementById('vel-bar');
-      if (velBar) velBar.style.width = '0%';
+class Fleck {
+  constructor() {
+    this.x = Math.random() * fieldWidth;
+    this.y = Math.random() * fieldHeight;
+    this.sz = Math.random() * 1.4 + 0.5;
+    this.col = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
+    this.spd = Math.random() * 0.5 + 0.5;
+    this.a = 0;
+    this.maxA = Math.random() * 0.5 + 0.25;
+    this.drift = (Math.random() - 0.5) * 0.05;
+  }
+  update(signedSpeed, dt) {
+    const step = dt / (1000 / 60);
+    const speed = Math.abs(signedSpeed);
+    this.y -= signedSpeed * this.spd * step;
+    this.x += this.drift * speed * step;
+    // Wrap rather than respawn with a fresh color or position mid-flight.
+    const pad = 10;
+    const spanY = fieldHeight + pad * 2, spanX = fieldWidth + pad * 2;
+    this.y = ((this.y + pad) % spanY + spanY) % spanY - pad;
+    this.x = ((this.x + pad) % spanX + spanX) % spanX - pad;
+    const want = Math.min(1, speed / 0.8) * this.maxA;
+    this.a += (want - this.a) * (1 - Math.exp(-dt / 150));
+  }
+  draw(signedSpeed) {
+    if (this.a < 0.01) return;
+    const [r,g,b] = this.col;
+    const speed = Math.abs(signedSpeed);
+    const streak = Math.max(0, Math.min(1, (speed - 8) / 5));
+    const color = `rgb(${r},${g},${b})`;
+    if (streak < 1) {
+      dctx.globalAlpha = this.a * (1 - streak);
+      dctx.fillStyle = color;
+      dctx.beginPath();
+      dctx.arc(this.x, this.y, this.sz * 0.6, 0, Math.PI * 2);
+      dctx.fill();
+    }
+    if (streak > 0) {
+      const length = Math.min(speed * this.spd * 0.35, 7);
+      dctx.globalAlpha = this.a * streak;
+      dctx.strokeStyle = color;
+      dctx.lineWidth = this.sz * 0.55;
+      dctx.beginPath();
+      dctx.moveTo(this.x, this.y);
+      dctx.lineTo(this.x, this.y + length * Math.sign(signedSpeed));
+      dctx.stroke();
     }
   }
+}
+const flecks = Array.from({ length: DUST_COUNT }, () => new Fleck());
 
-  // Skip dust on mobile when velocity is very low — saves GPU
-  if (!isMobile || scrollVel > 0.5) {
-    flecks.forEach(f => { f.update(); f.draw(); });
+function updateHud(speed) {
+  if (velBar) velBar.style.width = Math.min(Math.abs(speed) / 28 * 100, 100) + '%';
+  if (!velDirection) return;
+  const label = speed > 0.08 ? '↓ descending' : speed < -0.08 ? '↑ ascending' : '— idle';
+  if (velDirection.textContent !== label) {
+    velDirection.textContent = label;
+    velDirection.style.color = speed > 0.08 ? '#ff4444' : speed < -0.08 ? '#ffd060' : '#00a080';
   }
 }
 
-// ── SINGLE UNIFIED ANIMATION LOOP ──
-// Called after all dependencies initialized at bottom of script
-function mainLoop() {
-  drawStars();
-  dustLoop();
+function resetMotion() {
+  lastFrame = null;
+  lastScrollY = null;
+  scrollVelocity = 0;
+  lastStarDraw = -Infinity;
+  flecks.forEach(f => { f.a = 0; });
+  resizePending = true;
+}
+window.addEventListener('resize', () => { resizePending = true; }, { passive: true });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => { resizePending = true; }, { passive: true });
+}
+document.addEventListener('visibilitychange', resetMotion);
+window.addEventListener('pageshow', resetMotion);
+
+function mainLoop(now = performance.now()) {
+  if (resizePending) resizeField();
+  const elapsed = lastFrame === null ? 1000 / 60 : now - lastFrame;
+  const y = readScrollY();
+  const dt = Math.max(1, Math.min(50, elapsed));
+  const reset = lastScrollY === null || elapsed > 150 || document.hidden;
+  const delta = reset ? 0 : y - lastScrollY;
+  lastScrollY = y;
+  lastFrame = now;
+  // Integrate actual scroll displacement in CSS pixels, independent of event
+  // batching and display refresh rate. Smooth velocity, including reversals.
+  const target = Math.max(-64, Math.min(64, delta * 1.3 * (1000 / 60) / dt));
+  const tau = Math.abs(target) > Math.abs(scrollVelocity) ? 38 : 105;
+  scrollVelocity = reset || motionPreference.matches ? 0 :
+    scrollVelocity + (target - scrollVelocity) * (1 - Math.exp(-dt / tau));
+  if (Math.abs(scrollVelocity) < 0.04) scrollVelocity = 0;
+  // Twinkle on a modest cadence; the moving dust follows every animation frame.
+  if (now - lastStarDraw >= 1000 / 30 - 1 || lastStarDraw === -Infinity) {
+    drawStars(now);
+    lastStarDraw = now;
+  }
+  if (motionPreference.matches || document.hidden) {
+    if (dustWasVisible) dctx.clearRect(0, 0, fieldWidth, fieldHeight);
+    flecks.forEach(f => { f.a = 0; });
+    dustWasVisible = false;
+  } else {
+    const moving = scrollVelocity !== 0;
+    if (moving || dustWasVisible) {
+      dctx.clearRect(0, 0, fieldWidth, fieldHeight);
+      dustWasVisible = false;
+      flecks.forEach(f => {
+        f.update(scrollVelocity, dt);
+        f.draw(scrollVelocity);
+        if (f.a >= 0.01) dustWasVisible = true;
+      });
+      dctx.globalAlpha = 1;
+    }
+  }
+  updateHud(scrollVelocity);
   requestAnimationFrame(mainLoop);
 }
 
@@ -2147,102 +2240,6 @@ document.getElementById('sub-btn').addEventListener('click', function() {
   }
 });
 
-// ══════════════════════════════════════════
-// SPACE DUST PARTICLE SYSTEM
-// ══════════════════════════════════════════
-const dustCanvas = document.getElementById('dust-canvas');
-const dctx = dustCanvas.getContext('2d');
-
-function resizeDust() {
-  dustCanvas.width  = window.innerWidth;
-  dustCanvas.height = window.innerHeight;
-}
-
-// Run resize immediately and again after a short delay to ensure proper sizing
-resizeDust();
-setTimeout(resizeDust, 100);
-window.addEventListener('resize', resizeDust);
-
-const DUST_COLORS = [
-  [255,255,255],[255,255,255],[255,255,255],[255,255,255],
-  [220,255,250],[220,255,250],
-  [0,255,204],
-  [180,240,235],
-];
-
-let scrollVel = 0;
-let scrollDir = -1;
-let decayTick = 0;
-let lastScrollY = window.scrollY;
-
-class Fleck {
-  constructor(randomY) { this.init(randomY); }
-
-  init(randomY) {
-    this.x    = Math.random() * dustCanvas.width;
-    this.y    = randomY
-      ? Math.random() * dustCanvas.height
-      : (scrollDir < 0 ? -4 : dustCanvas.height + 4);
-    this.sz   = Math.random() * 1.4 + 0.5;
-    this.col  = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
-    this.spd  = Math.random() * 0.5 + 0.5;
-    this.a    = 0;
-    this.maxA = Math.random() * 0.5 + 0.25;
-  }
-
-  update() {
-    this.y += scrollVel * this.spd * scrollDir * -1;
-    this.x += (Math.random() - 0.5) * scrollVel * 0.05;
-    const want = scrollVel > 0.2 ? this.maxA : 0;
-    this.a += (want - this.a) * 0.1;
-    if (this.y < -6 || this.y > dustCanvas.height + 6 ||
-        this.x < -6 || this.x > dustCanvas.width + 6) {
-      this.init(false);
-    }
-  }
-
-  draw() {
-    if (this.a < 0.01) return;
-    const [r,g,b] = this.col;
-    if (scrollVel > 10) {
-      const len = Math.min(scrollVel * this.spd * 0.35, 7);
-      dctx.beginPath();
-      dctx.strokeStyle = `rgba(${r},${g},${b},${this.a})`;
-      dctx.lineWidth = this.sz * 0.55;
-      dctx.moveTo(this.x, this.y);
-      dctx.lineTo(this.x, this.y + len * (scrollDir > 0 ? 1 : -1));
-      dctx.stroke();
-    } else {
-      dctx.beginPath();
-      dctx.arc(this.x, this.y, this.sz * 0.6, 0, Math.PI*2);
-      dctx.fillStyle = `rgba(${r},${g},${b},${this.a})`;
-      dctx.fill();
-    }
-  }
-}
-
-const flecks = Array.from({ length: 220 }, () => new Fleck(true));
-
-// Scroll tracking
-window.addEventListener('scroll', () => {
-  const y     = window.scrollY;
-  const delta = y - lastScrollY;
-  scrollVel = Math.abs(delta) * 1.3;
-  scrollDir = delta >= 0 ? 1 : -1;
-  decayTick = 0;
-  lastScrollY = y;
-
-  const pct = Math.min(scrollVel / 28 * 100, 100);
-  document.getElementById('vel-bar').style.width = pct + '%';
-  const dirEl = document.getElementById('vel-dir');
-  if (delta > 0) {
-    dirEl.textContent = '↓ descending';
-    dirEl.style.color = '#ff4444';
-  } else {
-    dirEl.textContent = '↑ ascending';
-    dirEl.style.color = '#ffd060';
-  }
-}, { passive: true });
 // ══════════════════════════════════════════
 // UTILITIES
 // ══════════════════════════════════════════
