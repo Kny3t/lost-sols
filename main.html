@@ -599,37 +599,35 @@ nav {
 .div-line-cool { flex: 1; height: 1px; background: linear-gradient(to right, transparent, #00c8a0, transparent); opacity: 0.4; }
 .div-diamond { width: 8px; height: 8px; background: #00ffcc; transform: rotate(45deg); box-shadow: 0 0 10px #00ffcc; flex-shrink: 0; }
 
-/* ── DATA TICKER ── */
-.ticker {
-  border-top: 1px solid rgba(0,255,204,0.08);
-  border-bottom: 1px solid rgba(0,255,204,0.08);
-  background: rgba(0,255,204,0.02);
-  padding: 0.8rem 0;
-  overflow: hidden;
+/* ── AETHER FRIEZE ── */
+@media(max-width:600px) { html,body {max-width:100%; overflow-x:clip;} }
+.aether-frieze {
   position: relative; z-index: 1;
+  width: 100%; height: max(62px, 4.3vw);
+  overflow: hidden;
+  background: #050a12;
+  isolation: isolate;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
 }
-
-.ticker-track {
-  display: flex; gap: 3rem;
-  white-space: nowrap;
-  animation: ticker-scroll 40s linear infinite;
+.aether-frieze video, .aether-frieze img {
+  display: block; position:absolute;
+  left:50%; top:50%;
+  width:max(100%, 1440px); height:auto;
+  transform:translate(-50%, -50%);
+  pointer-events:none;
 }
-
-@keyframes ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+.aether-frieze video { visibility:hidden; }
+.aether-frieze.is-playing video { visibility:visible; }
+.aether-frieze.is-playing img { visibility:hidden; }
+.aether-frieze-pause {
+  position:absolute; right:.65rem; bottom:.7rem; z-index:2;
+  background:#091219d9; border:1px solid #9b733b; color:#b9a07a;
+  font: .65rem 'Share Tech Mono',monospace; padding:.35rem .55rem;
+  cursor:pointer; opacity:.75; min-width:28px; min-height:24px;
 }
-
-.ticker-item {
-  font-family: 'Share Tech Mono', 'Courier New', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  color: #506070;
-  flex-shrink: 0;
-}
-
-.ticker-item .hi { color: #00a080; }
-.ticker-item .sep { color: #00ffcc; margin: 0 0.3rem; opacity: 0.4; }
+.aether-frieze-pause:hover,.aether-frieze-pause:focus-visible { opacity:1; outline:2px solid #62dce8; }
+@media(prefers-reduced-motion:reduce) { .aether-frieze video { display:none!important; } .aether-frieze img { visibility:visible!important; } .aether-frieze-pause { display:none!important; } }
 
 /* ── SECTION WRAPPER ── */
 .wrap {
@@ -1542,7 +1540,7 @@ body.art-view-open { overflow:hidden; }
 .hero > .descend-indicator { display:none; }
 .era-card.active { background: linear-gradient(135deg,rgba(38,25,13,.82),rgba(8,14,18,.96)); border-color:#9b733b; }
 .sec-label { color:#5cbfb2; }
-.nav-sub,.integrity-label,.ticker-item { color:#91a9b1; }
+.nav-sub,.integrity-label { color:#91a9b1; }
 .archive-feature-copy .hero-btns a:focus-visible,.projection-card:focus-visible,.demo-action:focus-visible,.samb-cube:focus-visible,.samb-trigger:focus-visible { outline:2px solid #9de1ff; outline-offset:3px; }
 .samb-cube, .overlay-samb-cube { animation:none!important; }
 .samb-cube { width:66px; height:auto; background:none; border:0; padding:0; }
@@ -1721,28 +1719,33 @@ body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigg
   </div>
 </section>
 
-<!-- TICKER -->
-
-<div class="ticker">
-  <div class="ticker-track">
-    <span class="ticker-item"><span class="hi">EPOCH</span><span class="sep">//</span>ACCLIVITY — DECRYPTING</span>
-    <span class="ticker-item"><span class="hi">WORLD</span><span class="sep">//</span>TELLURIA — ANTEDILUVIAN ERA</span>
-    <span class="ticker-item"><span class="hi">SERIES II</span><span class="sep">//</span>PRECIPICE — ACCESS DENIED</span>
-    <span class="ticker-item"><span class="hi">SERIES III</span><span class="sep">//</span>ZENITH — ACCESS DENIED</span>
-    <span class="ticker-item"><span class="hi">ARCHIVE</span><span class="sep">//</span>INTEGRITY 25%</span>
-    <span class="ticker-item"><span class="hi">SAM-B</span><span class="sep">//</span>LOGGING ALL EVENTS</span>
-    <span class="ticker-item"><span class="hi">MAGIC</span><span class="sep">//</span>OMNIPRESENT — ACCLIVITY ERA</span>
-    <span class="ticker-item"><span class="hi">STATUS</span><span class="sep">//</span>BOOK ONE IN PROGRESS</span>
-    <span class="ticker-item"><span class="hi">EPOCH</span><span class="sep">//</span>ACCLIVITY — DECRYPTING</span>
-    <span class="ticker-item"><span class="hi">WORLD</span><span class="sep">//</span>TELLURIA — ANTEDILUVIAN ERA</span>
-    <span class="ticker-item"><span class="hi">SERIES II</span><span class="sep">//</span>PRECIPICE — ACCESS DENIED</span>
-    <span class="ticker-item"><span class="hi">SERIES III</span><span class="sep">//</span>ZENITH — ACCESS DENIED</span>
-    <span class="ticker-item"><span class="hi">ARCHIVE</span><span class="sep">//</span>INTEGRITY 25%</span>
-    <span class="ticker-item"><span class="hi">SAM-B</span><span class="sep">//</span>LOGGING ALL EVENTS</span>
-    <span class="ticker-item"><span class="hi">MAGIC</span><span class="sep">//</span>OMNIPRESENT — ACCLIVITY ERA</span>
-    <span class="ticker-item"><span class="hi">STATUS</span><span class="sep">//</span>BOOK ONE IN PROGRESS</span>
-  </div>
+<!-- AETHER FRIEZE — original V3 compact animated trim -->
+<div class="aether-frieze" id="aether-frieze">
+  <img src="assets/aether-frieze-trim-v3-poster.png" alt="" aria-hidden="true" width="2880" height="200">
+  <video src="assets/aether-frieze-trim-v3.mp4" poster="assets/aether-frieze-trim-v3-poster.png" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <button class="aether-frieze-pause" type="button" aria-label="Pause decorative Aether Frieze animation" hidden>Ⅱ</button>
 </div>
+<script>
+(() => {
+  const box=document.getElementById('aether-frieze'), video=box.querySelector('video'), button=box.querySelector('button');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let visible=false, userPaused=false;
+  video.muted=true;
+  function sync() {
+    if (reduced.matches || userPaused || !visible || document.hidden) {
+      video.pause(); if (reduced.matches) box.classList.remove('is-playing'); return;
+    }
+    video.play().catch(()=>{box.classList.remove('is-playing');});
+  }
+  video.addEventListener('playing',()=>{box.classList.add('is-playing');button.hidden=reduced.matches;});
+  video.addEventListener('error',()=>{box.classList.remove('is-playing');button.hidden=true;});
+  button.addEventListener('click',()=>{userPaused=!userPaused;button.textContent=userPaused?'▶':'Ⅱ';button.setAttribute('aria-label',(userPaused?'Play':'Pause')+' decorative Aether Frieze animation');sync();});
+  if ('IntersectionObserver' in window) new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:0.05}).observe(box);
+  else {visible=true;sync();}
+  if (reduced.addEventListener) reduced.addEventListener('change',sync); else if (reduced.addListener) reduced.addListener(sync);
+  document.addEventListener('visibilitychange',sync);
+})();
+</script>
 
 <!-- ═══ CHRONICLE ═══ -->
 
@@ -2797,5 +2800,6 @@ play('idle');
 </script>
 </body>
 </html>
+
 
 
