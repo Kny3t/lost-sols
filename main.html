@@ -1594,6 +1594,7 @@ body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigg
 @media(prefers-reduced-motion:reduce) { .samb-sprite { transition:none!important; } }
 </style>
 
+<link rel="stylesheet" href="assets/samb-v2/samb-chat.css">
 </head>
 <body data-projection="color" data-logo-tone="warm">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -1621,13 +1622,32 @@ body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigg
 
 <!-- SAM-B HUD -->
 
-<div class="samb-hud">
-  <button type="button" class="samb-cube" id="samb-greet" aria-label="Greet Sam-B" title="Greet Sam-B"><span class="samb-sprite" data-samb-sprite aria-hidden="true"></span></button>
-  <div class="samb-log">
-    <span id="samb-status">// ARCHIVE: 28% RESTORED</span><br>
-    <span class="blink">_</span>
-  </div>
+<div class="samb-hud samb-v2-hud">
+  <button type="button" class="samb-cube" id="samb-greet" aria-label="Ask Sam-B about public lore" aria-expanded="false" aria-controls="samb-panel" title="Ask Sam-B">
+    <span class="samb-sprite" data-samb-sprite aria-hidden="true"></span>
+    <img class="samb-projector-glow" src="assets/samb-v2/projector_glow.png" alt="" aria-hidden="true">
+  </button>
+  <div class="samb-v2-caption">ASK SAM-B<small>PUBLIC ARCHIVE</small></div>
 </div>
+<svg id="samb-projection" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="samb-beam-gradient" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8f5e5" stop-opacity=".23"/>
+      <stop offset=".45" stop-color="#5bccdb" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#00dabb" stop-opacity=".04"/>
+  </linearGradient></defs>
+  <polygon fill="url(#samb-beam-gradient)"/>
+  <polyline fill="none" stroke="#62dce8" stroke-opacity=".35" stroke-width=".7"/>
+</svg>
+<aside id="samb-panel" aria-label="Sam-B public archive assistant" hidden>
+  <header class="samb-panel-head"><span class="samb-panel-title"><strong>SAM-B</strong> // <span id="samb-chat-status">PUBLIC ARCHIVE</span></span>
+    <div class="samb-panel-controls"><button type="button" id="samb-clear" class="samb-small-button">Clear</button><button id="samb-close" class="samb-small-button" type="button" aria-label="Close Sam-B">✕</button></div>
+  </header>
+  <p class="samb-panel-subtitle">Released canon only · On-device record lookup · No private files</p>
+  <div class="samb-ai-row"><button type="button" id="samb-enable-ai" class="samb-small-button" aria-pressed="false" data-state="off">Enable local AI</button><small id="samb-ai-note" role="status" aria-live="polite">Optional ~44 MB once; answers stay approved.</small></div>
+  <div id="samb-transcript" class="samb-transcript" aria-label="Conversation"></div><div class="samb-sr" id="samb-live" role="status" aria-live="polite"></div>
+  <div class="samb-examples"><small>OPEN RECORD:</small><button type="button" class="samb-suggest" data-samb-question="What is Telluria?">Telluria</button><button type="button" class="samb-suggest" data-samb-question="Who is Abe?">Abe</button><button type="button" class="samb-suggest" data-samb-question="What is Acclivity?">Acclivity</button></div>
+  <form id="samb-form" class="samb-form" autocomplete="off"><label for="samb-input">Ask about the public archive</label><input id="samb-input" maxlength="500" placeholder="Ask about the archive…" required><button id="samb-send" type="submit">SEND ›</button></form>
+</aside>
 
 <!-- NAV -->
 
@@ -2070,10 +2090,10 @@ body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigg
           transmitted when Telluria has something worth recording.
         </p>
         <div class="sub-form">
-          <input type="email" class="sub-input" placeholder="uplink@address.com" id="sub-input">
-          <button class="sub-btn" id="sub-btn">UPLINK</button>
+          <input type="email" class="sub-input" placeholder="Subscriber uplink not connected" id="sub-input" disabled>
+          <button class="sub-btn" id="sub-btn" type="button">PENDING</button>
         </div>
-        <div class="sub-note" id="sub-note">// NO NOISE. ONLY SIGNAL. SAM-B DOES NOT SELL DATA.</div>
+        <div class="sub-note" id="sub-note">// EMAIL COLLECTION IS NOT CONNECTED IN THIS PREVIEW.</div>
       </div>
     </div>
   </div>
@@ -2541,21 +2561,11 @@ setInterval(() => {
   if (el) el.textContent = statuses[si];
 }, 4000);
 
-// SUBSCRIBE
+// Subscription service is not configured in this local preview.
+// Do not collect or falsely confirm email addresses.
 document.getElementById('sub-btn').addEventListener('click', function() {
-  const input = document.getElementById('sub-input');
-  const note = document.getElementById('sub-note');
-  if (input.value && input.value.includes('@')) {
-    this.textContent = 'LINKED ✦';
-    this.style.color = '#00ffcc';
-    this.style.borderColor = '#00ffcc';
-    input.value = '';
-    input.placeholder = 'uplink established';
-    note.textContent = '// UPLINK CONFIRMED. SAM-B WILL TRANSMIT WHEN RECORDS ARE READY.';
-    note.style.color = '#00a080';
-  }
+  document.getElementById('sub-note').textContent = '// UPLINK PENDING. EMAIL COLLECTION IS NOT CONNECTED.';
 });
-
 // ══════════════════════════════════════════
 // UTILITIES
 // ══════════════════════════════════════════
@@ -2732,73 +2742,16 @@ navOverlay.addEventListener('click', (e) => {
 
 
 <script>
-// Preview-only animation controller. Unmodified, approved 192×208 atlas cells.
 (function(){
-const nodes=[...document.querySelectorAll('[data-samb-sprite]')];
-const states={idle:{row:0,t:[2400,110,110,140,140,320]},wave:{row:3,t:[140,140,140,280]},review:{row:8,t:[150,150,150,150,150,280]}};
-let state='idle',frame=0,timer;
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-// The two gaze rows contain sixteen clockwise directions, starting at north.
-let pointer=null, gazeRAF=0, touchTimer=0;
-function render(){
-  for(const el of nodes){
-    let row=states[state].row,col=frame;
-    // Action and shutter-blink frames take priority over gaze.
-    if(pointer && state==='idle' && frame!==3 && frame!==4 && !reduced.matches){
-      const rect=el.getBoundingClientRect();
-      if(rect.width && rect.height){
-        const dx=pointer.x-(rect.left+rect.width*102/192);
-        const dy=pointer.y-(rect.top+rect.height*129/208);
-        if(Math.hypot(dx,dy)>5){
-          const direction=(Math.round(Math.atan2(dx,-dy)*8/Math.PI)+16)%16;
-          row=9+Math.floor(direction/8);col=direction%8;
-        }
-      }
-    }
-    el.style.setProperty('--sx',(col*100/7)+'%');
-    el.style.setProperty('--sy',(row*10)+'%');
-  }
-}
-function queueGaze(){
-  if(gazeRAF)return;
-  gazeRAF=requestAnimationFrame(()=>{gazeRAF=0;render();});
-}
-function resetGaze(){pointer=null;clearTimeout(touchTimer);queueGaze();}
-window.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'||reduced.matches)return;
-  clearTimeout(touchTimer);pointer={x:e.clientX,y:e.clientY};queueGaze();
-},{passive:true});
-window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||reduced.matches)return;
-  clearTimeout(touchTimer);pointer={x:e.clientX,y:e.clientY};queueGaze();
-  touchTimer=setTimeout(resetGaze,1600);
-},{passive:true});
-document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')resetGaze();});
-window.addEventListener('blur',resetGaze);
-window.addEventListener('resize',queueGaze,{passive:true});
-function advance(){if(reduced.matches){state='idle';frame=0;render();return;}render();timer=setTimeout(()=>{frame++;if(frame>=states[state].t.length){state='idle';frame=0;}advance();},states[state].t[frame]);}
-function play(name){clearTimeout(timer);state=reduced.matches?'idle':name;frame=0;advance();}
-document.getElementById('samb-greet').addEventListener('click',()=>play('wave'));
-document.getElementById('nav-trigger').addEventListener('click',()=>play('review'));
-const artButton=document.getElementById('art-enlarge');
-const artViewer=document.getElementById('art-viewer');
-const artClose=document.getElementById('art-view-close');
-artButton.addEventListener('click',()=>{
-  artViewer.showModal();
-  document.body.classList.add('art-view-open');
-  artClose.focus({preventScroll:true});
-  play('review');
-});
+const artButton=document.getElementById('art-enlarge'), artViewer=document.getElementById('art-viewer'), artClose=document.getElementById('art-view-close');
+artButton.addEventListener('click',()=>{artViewer.showModal();document.body.classList.add('art-view-open');artClose.focus({preventScroll:true});});
 artClose.addEventListener('click',()=>artViewer.close());
 artViewer.addEventListener('click',e=>{if(e.target===artViewer){const r=artViewer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)artViewer.close();}});
-artViewer.addEventListener('close',()=>{
-  document.body.classList.remove('art-view-open');
-  artButton.focus({preventScroll:true});
-});
-if(reduced.addEventListener)reduced.addEventListener('change',()=>play('idle'));
-play('idle');
+artViewer.addEventListener('close',()=>{document.body.classList.remove('art-view-open');artButton.focus({preventScroll:true});});
 })();
 </script>
+<script src="assets/samb-v2/archive-core.js"></script>
+<script src="assets/samb-v2/supabase.js"></script><script src="assets/samb-v2/samb-chat.js"></script>
 </body>
 </html>
 

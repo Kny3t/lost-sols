@@ -1,0 +1,4 @@
+Model: Xenova/all-MiniLM-L6-v2 at immutable revision 751bff37182d3f1213fa05d7196b954e230abad9.
+Source: https://huggingface.co/Xenova/all-MiniLM-L6-v2 (Apache-2.0); derived from sentence-transformers/all-MiniLM-L6-v2.
+Quantized ONNX, tokenizer and config are unmodified. Transformers.js 3.8.1 and its bundled ONNX Runtime Web assets are unmodified.
+No text-generation model, no remote inference, no prompt logging; this model embeds phrases and matches only approved record IDs. Optional assets total about 44 MB, load only with explicit visitor opt-in.
