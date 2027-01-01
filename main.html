@@ -624,8 +624,9 @@ nav {
   position:absolute; right:.65rem; bottom:.7rem; z-index:2;
   background:#091219d9; border:1px solid #9b733b; color:#b9a07a;
   font: .65rem 'Share Tech Mono',monospace; padding:.35rem .55rem;
-  cursor:pointer; opacity:.75; min-width:28px; min-height:24px;
+  cursor:pointer; opacity:0; min-width:28px; min-height:24px;
 }
+.aether-frieze:hover .aether-frieze-pause { opacity:.75; }
 .aether-frieze-pause:hover,.aether-frieze-pause:focus-visible { opacity:1; outline:2px solid #62dce8; }
 @media(prefers-reduced-motion:reduce) { .aether-frieze video { display:none!important; } .aether-frieze img { visibility:visible!important; } .aether-frieze-pause { display:none!important; } }
 
@@ -1719,10 +1720,10 @@ body[data-projection="blue"] .samb-cube,body[data-projection="blue"] .samb-trigg
   </div>
 </section>
 
-<!-- AETHER FRIEZE — original V3 compact animated trim -->
+<!-- AETHER FRIEZE — original V7 compact animated trim -->
 <div class="aether-frieze" id="aether-frieze">
-  <img src="assets/aether-frieze-trim-v3-poster.png" alt="" aria-hidden="true" width="2880" height="200">
-  <video src="assets/aether-frieze-trim-v3.mp4" poster="assets/aether-frieze-trim-v3-poster.png" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <img src="assets/aether-frieze-trim-v7-poster.png" alt="" aria-hidden="true" width="2880" height="200">
+  <video src="assets/aether-frieze-trim-v7.mp4" poster="assets/aether-frieze-trim-v7-poster.png" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
   <button class="aether-frieze-pause" type="button" aria-label="Pause decorative Aether Frieze animation" hidden>Ⅱ</button>
 </div>
 <script>
