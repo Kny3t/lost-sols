@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "character": "Sam-B v2",
+  "assetSHA256": "36b54bc3ebe79ee21c32d0f59f887be6258a485d1cf656d01035d23ec0b47957",
+  "sourceAsset": "Sam-B_Centered_Pin_Asset.png",
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "frameSize": [
+    320,
+    320
+  ],
+  "cropLTRB": [
+    162,
+    140,
+    1092,
+    1077
+  ],
+  "resizeWH": [
+    318,
+    320
+  ],
+  "canvasOffsetXY": [
+    1,
+    0
+  ],
+  "projector": {
+    "sourcePixelXY": [
+      733,
+      266
+    ],
+    "framePixelXY": [
+      196.24516129032259,
+      43.03094983991462
+    ],
+    "normalizedXY": [
+      0.6132661290322581,
+      0.1344717182497332
+    ],
+    "overlayPath": "projector_glow.png",
+    "overlayOriginXY": [
+      0,
+      0
+    ]
+  },
+  "fps": 24,
+  "states": {
+    "idle": {
+      "atlasPath": "idle.png",
+      "columns": 1,
+      "rows": 1,
+      "frameCount": 1,
+      "fps": 24,
+      "playback": "static",
+      "durationSeconds": 0,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "blink": {
+      "atlasPath": "blink.png",
+      "columns": 7,
+      "rows": 1,
+      "frameCount": 7,
+      "fps": 24,
+      "playback": "once",
+      "durationSeconds": 0.26,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "attention": {
+      "atlasPath": "attention.png",
+      "columns": 8,
+      "rows": 4,
+      "frameCount": 26,
+      "fps": 24,
+      "playback": "once",
+      "durationSeconds": 1.04,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "thinking": {
+      "atlasPath": "thinking.png",
+      "columns": 8,
+      "rows": 8,
+      "frameCount": 62,
+      "fps": 24,
+      "playback": "loop",
+      "durationSeconds": 2.6,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "responding": {
+      "atlasPath": "responding.png",
+      "columns": 8,
+      "rows": 9,
+      "frameCount": 72,
+      "fps": 24,
+      "playback": "loop",
+      "durationSeconds": 3.0,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "coy": {
+      "atlasPath": "coy.png",
+      "columns": 8,
+      "rows": 9,
+      "frameCount": 72,
+      "fps": 24,
+      "playback": "loop",
+      "durationSeconds": 3.0,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "success": {
+      "atlasPath": "success.png",
+      "columns": 8,
+      "rows": 4,
+      "frameCount": 28,
+      "fps": 24,
+      "playback": "once",
+      "durationSeconds": 1.13,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    },
+    "error": {
+      "atlasPath": "error.png",
+      "columns": 1,
+      "rows": 1,
+      "frameCount": 1,
+      "fps": 24,
+      "playback": "static",
+      "durationSeconds": 0,
+      "fallbackState": "idle",
+      "fallbackFrame": 0,
+      "frameOrder": "row-major",
+      "staticFrameIndex": 0,
+      "firstFrame": 0
+    }
+  },
+  "notes": "State atlases are 320x320 per cell, row-major, no text/background, fixed geometry and alpha. All optical transitions use approved reel equations. Loop time uses exact duration; frame index = floor((elapsed % duration)/duration * frameCount). One-shot return to idle after duration. Blink start on idle only every 3\u20135s; do not sync with panel cursor. Coy only when deliberately selected. Projector glow additive overlay, apply alpha independently, avoid changing cube pose. HUD/rays/cursor built by UI."
+}

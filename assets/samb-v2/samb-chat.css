@@ -1,0 +1,85 @@
+/* Workshop Sam-B v2 — exact approved sprite frames and independent projection. */
+.samb-hud.samb-v2-hud {
+  display:flex; position:fixed; left:max(15px,env(safe-area-inset-left)); right:auto;
+  bottom:max(15px,env(safe-area-inset-bottom)); z-index:210; align-items:center;
+  gap:3px; width:89px; pointer-events:none;
+}
+.samb-v2-hud .samb-cube { display:grid; place-items:center; position:relative; width:76px; height:76px;
+  padding:0; border:0; border-radius:9px; background:transparent; pointer-events:auto;
+  cursor:pointer; animation:none!important; transition:filter .12s linear; }
+.samb-v2-hud .samb-cube:focus-visible { outline:1px solid #00ffcc; outline-offset:5px; }
+.samb-v2-hud .samb-cube:hover { filter:drop-shadow(0 0 9px #62dce866); }
+.samb-sprite[data-samb-sprite] { display:block; width:100%; aspect-ratio:1; background-image:url('idle.png');
+  background-size:100% 100%; background-position:0 0; background-repeat:no-repeat;
+  filter:none!important; mask-image:none!important; opacity:1!important; }
+.samb-v2-hud .samb-sprite { width:100%; height:100%; }
+.samb-projector-glow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity .115s ease; }
+.samb-v2-hud.is-projecting .samb-projector-glow { opacity:1; }
+.samb-v2-caption { font:normal .64rem/1.35 'Share Tech Mono',monospace; text-align:center; color:#62dce8;
+  letter-spacing:.13em; text-shadow:0 1px 5px black; pointer-events:none; }
+.samb-v2-caption small { display:block; font-size:.51rem; color:#a1b7b5; letter-spacing:.07em; margin-top:2px; }
+#samb-projection { position:fixed; inset:0; width:100%; height:100%; z-index:208; pointer-events:none;
+  opacity:0; transition:opacity .115s linear; overflow:visible; }
+#samb-projection.is-projecting { opacity:1; }
+#samb-panel { position:fixed; z-index:209; left:116px; bottom:max(23px,env(safe-area-inset-bottom));
+  width:min(530px,calc(100vw - 145px)); max-height:min(440px,calc(100dvh - 110px));
+  display:flex; flex-direction:column; pointer-events:auto; color:#c9ded9; overflow:hidden;
+  border:1px solid #427d80; border-radius:7px; background:linear-gradient(135deg,#101e24f5,#071011f5 70%);
+  box-shadow:0 0 25px #001e2066, inset 0 0 22px #00ffcc08; font:normal .91rem/1.55 'Share Tech Mono','Courier New',monospace;
+  animation:samb-reveal .115s ease-out; }
+#samb-panel[hidden] { display:none; }
+@keyframes samb-reveal { from{opacity:0}to{opacity:1} }
+.samb-panel-head { display:flex; justify-content:space-between; gap:.55rem; align-items:center; padding:.62rem .85rem; flex-shrink:0;
+  border-bottom:1px solid #315455; color:#62dce8; background:#14222cbb; }
+.samb-panel-title { font-size:.82rem; letter-spacing:.1em; }
+.samb-panel-head strong { color:#e0b767; font-weight:400; }
+.samb-panel-controls { display:flex; gap:6px; align-items:center; }
+.samb-small-button, .samb-suggest { border:1px solid #315657; background:#14232b; color:#62dce8;
+  border-radius:4px; cursor:pointer; padding:.3rem .55rem; font:inherit; font-size:.79rem; line-height:1.2; }
+.samb-small-button:hover,.samb-suggest:hover,.samb-small-button:focus-visible,.samb-suggest:focus-visible { border-color:#00ffcc; color:#00ffcc; }
+.samb-panel-subtitle { padding:.5rem .85rem 0; color:#9aadad; font-size:.72rem; }
+.samb-transcript { min-height:106px; height:clamp(116px,30dvh,232px); overflow:auto; padding:.75rem .9rem; scrollbar-color:#325858 #0b181c; }
+.samb-message { white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 .65rem; line-height:1.55; }
+.samb-message .samb-speaker { display:block; font-size:.7rem; letter-spacing:.11em; margin-bottom:.15rem; color:#9aadad; }
+.samb-message.user .samb-message-text { color:#39ff40; }
+.samb-message.bot .samb-message-text { color:#00ffcc; }
+.samb-message.bot .samb-speaker { color:#e0b767; }
+.samb-message-text a { color:#e6c57e; display:block; margin-top:.28rem; text-decoration:underline; text-underline-offset:3px; }
+.samb-message-text a:hover { color:#fff0c0; }
+.samb-caret { color:#00ffcc; margin-left:2px; animation:blink 1.2s step-end infinite; }
+.samb-examples { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; padding:0 .85rem .6rem; flex-shrink:0; }
+.samb-examples small { color:#9aadad; font-size:.7rem; }
+.samb-form { display:flex; border-top:1px solid #315455; align-items:stretch; flex-shrink:0; background:#091315; }
+.samb-form label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.samb-form input { min-width:0; flex:1; border:0; background:transparent; padding:.75rem .65rem; color:#39ff40; outline:none; font:inherit; font-size:16px; }
+.samb-form input::placeholder { color:#76988d; font-size:.8rem; }
+.samb-form input:focus { box-shadow:inset 0 0 0 1px #39ff4066; }
+.samb-form button { border:0; border-left:1px solid #315455; background:#173336; color:#00ffcc; cursor:pointer; font:inherit; padding:0 .8rem; }
+.samb-form button:disabled { opacity:.4; cursor:default; }
+.samb-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+@media(max-width:700px) {
+  .samb-hud.samb-v2-hud { left:max(9px,env(safe-area-inset-left)); bottom:max(8px,env(safe-area-inset-bottom)); width:65px; }
+  .samb-v2-hud .samb-cube {width:55px;height:55px}
+  .samb-v2-caption {font-size:.52rem;}
+  .samb-v2-caption small {display:none}
+  #samb-panel {left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:auto;
+    bottom:calc(83px + env(safe-area-inset-bottom)); max-height:min(400px,calc(100dvh - 175px)); font-size:.81rem;}
+  .samb-panel-head {padding:.5rem .65rem}
+  .samb-panel-subtitle {padding:.4rem .65rem 0}
+  .samb-transcript {height:auto;min-height:106px;flex:1;max-height:220px;padding:.62rem .65rem}
+  .samb-examples {padding:0 .65rem .45rem}
+}
+@media(max-height:510px) {
+  #samb-panel { max-height:calc(100dvh - 154px); }
+  .samb-examples {display:none}
+  .samb-transcript {min-height:50px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #samb-panel,#samb-projection,.samb-projector-glow {animation:none!important;transition:none!important;}
+  .samb-caret {animation:none}
+}
+
+
+.samb-ai-row { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; padding:.32rem .85rem .15rem; flex-shrink:0; }
+.samb-ai-row small { font-size:.66rem; color:#9aadad; }
+#samb-enable-ai[data-state="ready"] { color:#39ff40; border-color:#3b714c; }

@@ -1,0 +1,1 @@
+export const config=Object.freeze({url:"https://nxducgomctnmnypnyxmx.supabase.co",publishableKey:"sb_publishable_iIatAxrtEsKYNQa9uMR8mg_QIt19c9k"});
